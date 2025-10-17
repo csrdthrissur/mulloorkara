@@ -1,0 +1,2773 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet-search.css">
+        <link rel="stylesheet" href="css/filter.css">
+<link rel="stylesheet" href="css/nouislider.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+		<link rel="stylesheet" href="https://unpkg.com/leaflet-draw/dist/leaflet.draw.css" />
+	<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+		#labelToggleButton {
+            position: absolute;
+            top: 55%;
+            left: 1%;
+            z-index: 1000;
+            background-color: #fff;
+            border: 4px solid #ccc;
+            padding: 5px;
+			 width: 35px; 
+            cursor: pointer;
+            font-size: 17px;
+			color: #FF0000;
+            font-weight: bold;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+		<button id="labelToggleButton" onclick="toggleLabelLayer()">N</button>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/leaflet-search.js"></script>
+        <script src="js/tailDT.js"></script>
+<script src="js/nouislider.min.js"></script>
+<script src="js/wNumb.js"></script>
+        <script src="data/PlaceMark_1.js"></script>
+        <script src="data/PublicBuilding_2.js"></script>
+        <script src="data/PublicLand_3.js"></script>
+        <script src="data/PublicPond_4.js"></script>
+        <script src="data/PWDStateHighWay_5.js"></script>
+        <script src="data/Rail_6.js"></script>
+        <script src="data/Drainage_7.js"></script>
+        <script src="data/ProtectionWall_8.js"></script>
+        <script src="data/Stream_9.js"></script>
+        <script src="data/RoadMullurkara_10.js"></script>
+        <script src="data/Watertank_11.js"></script>
+        <script src="data/AnganwadiUnderConstruction_12.js"></script>
+        <script src="data/CheepdamBridge_13.js"></script>
+        <script src="data/Culvert_14.js"></script>
+        <script src="data/Dip_15.js"></script>
+        <script src="data/MotorShed_16.js"></script>
+        <script src="data/PublicTap_17.js"></script>
+        <script src="data/PublicWellBoreWell_18.js"></script>
+        <script src="data/Node_19.js"></script>
+		<script src="https://unpkg.com/leaflet-draw/dist/leaflet.draw.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        })
+        var hash = new L.Hash(map);
+		var labelsLayer = new L.layerGroup();
+		var labelsVisible = false; // Track the visibility state of labels
+		 // Function to create labels for each Node and add them to the labelsLayer
+        function addLabelsForNodes() {
+            json_Node_19.features.forEach(function (feature) {
+                var latlng, NodeName;
+
+                // Adjust the following lines based on your GeoJSON structure
+                if (feature.geometry.type === 'Point') {
+                    // If the geometry type is Point, use the coordinates directly
+                    latlng = L.latLng(feature.geometry.coordinates[1], feature.geometry.coordinates[0]);
+                } else if (feature.geometry.type === 'LineString' && feature.geometry.coordinates.length > 1) {
+                    // If the geometry type is LineString, use the midpoint of the line
+                    var midPointIndex = Math.floor(feature.geometry.coordinates.length / 2);
+                    latlng = L.latLng(feature.geometry.coordinates[midPointIndex][1], feature.geometry.coordinates[midPointIndex][0]);
+                } else {
+                    // Handle other geometry types as needed
+                    return;
+                }
+
+                // Adjust the following line based on the property containing the Node
+                NodeName = feature.properties['Nod_1'];
+
+                // Create a divIcon with the Node Name as the content
+                var labelIcon = L.divIcon({
+                    className: '',
+                    html: NodeName,
+					iconAnchor: [50, 0],
+                });
+
+                // Create a marker with the labelIcon and add it to the labelsLayer
+                var labelMarker = L.marker(latlng, { icon: labelIcon });
+                labelsLayer.addLayer(labelMarker);
+            });
+        }
+
+        // Call the function to add labels for Nodes
+        
+		 // Function to toggle the visibility of the labels layer
+            function toggleLabelLayer() {
+                if (labelsVisible) {
+                    map.removeLayer(labelsLayer);
+                } else {
+                    map.addLayer(labelsLayer);
+                }
+                labelsVisible = !labelsVisible; // Toggle the visibility state
+            }
+			addLabelsForNodes();
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // add class to format popup if it contains media
+		function addClassToPopupIfMedia(content, popup) {
+			var tempDiv = document.createElement('div');
+			tempDiv.innerHTML = content;
+			if (tempDiv.querySelector('td img')) {
+				popup._contentNode.classList.add('media');
+					// Delay to force the redraw
+					setTimeout(function() {
+						popup.update();
+					}, 10);
+			} else {
+				popup._contentNode.classList.remove('media');
+			}
+		}
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+            if (bounds_group.getLayers().length) {
+                map.fitBounds(bounds_group.getBounds());
+            }
+        }
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_GoogleSatellite_0;
+        map.addLayer(layer_GoogleSatellite_0);
+        function pop_PlaceMark_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Area</th>\
+                        <td>' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PlaceMark_1_0() {
+            return {
+                pane: 'pane_PlaceMark_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(133,182,111,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PlaceMark_1');
+        map.getPane('pane_PlaceMark_1').style.zIndex = 401;
+        map.getPane('pane_PlaceMark_1').style['mix-blend-mode'] = 'normal';
+        var layer_PlaceMark_1 = new L.geoJson(json_PlaceMark_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PlaceMark_1',
+            layerName: 'layer_PlaceMark_1',
+            pane: 'pane_PlaceMark_1',
+            onEachFeature: pop_PlaceMark_1,
+            style: style_PlaceMark_1_0,
+        });
+        bounds_group.addLayer(layer_PlaceMark_1);
+        map.addLayer(layer_PlaceMark_1);
+        function pop_PublicBuilding_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">build_name</th>\
+                        <td>' + (feature.properties['build_name'] !== null ? autolinker.link(String(feature.properties['build_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_Name</th>\
+                        <td>' + (feature.properties['Road_Name'] !== null ? autolinker.link(String(feature.properties['Road_Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Area</th>\
+                        <td>' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">No_Of_Floo</th>\
+                        <td>' + (feature.properties['No_Of_Floo'] !== null ? autolinker.link(String(feature.properties['No_Of_Floo']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Roof</th>\
+                        <td>' + (feature.properties['Roof'] !== null ? autolinker.link(String(feature.properties['Roof']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Wall</th>\
+                        <td>' + (feature.properties['Wall'] !== null ? autolinker.link(String(feature.properties['Wall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Floor</th>\
+                        <td>' + (feature.properties['Floor'] !== null ? autolinker.link(String(feature.properties['Floor']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Truss</th>\
+                        <td>' + (feature.properties['Truss'] !== null ? autolinker.link(String(feature.properties['Truss']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Category</th>\
+                        <td>' + (feature.properties['Category'] !== null ? autolinker.link(String(feature.properties['Category']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">LandArea</th>\
+                        <td>' + (feature.properties['LandArea'] !== null ? autolinker.link(String(feature.properties['LandArea']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PublicBuilding_2_0() {
+            return {
+                pane: 'pane_PublicBuilding_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,89,137,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PublicBuilding_2');
+        map.getPane('pane_PublicBuilding_2').style.zIndex = 402;
+        map.getPane('pane_PublicBuilding_2').style['mix-blend-mode'] = 'normal';
+        var layer_PublicBuilding_2 = new L.geoJson(json_PublicBuilding_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PublicBuilding_2',
+            layerName: 'layer_PublicBuilding_2',
+            pane: 'pane_PublicBuilding_2',
+            onEachFeature: pop_PublicBuilding_2,
+            style: style_PublicBuilding_2_0,
+        });
+        bounds_group.addLayer(layer_PublicBuilding_2);
+        map.addLayer(layer_PublicBuilding_2);
+        function pop_PublicLand_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Land_Name</th>\
+                        <td>' + (feature.properties['Land_Name'] !== null ? autolinker.link(String(feature.properties['Land_Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Area</th>\
+                        <td>' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_Acces</th>\
+                        <td>' + (feature.properties['Road_Acces'] !== null ? autolinker.link(String(feature.properties['Road_Acces']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PublicLand_3_0() {
+            return {
+                pane: 'pane_PublicLand_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,113,72,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PublicLand_3');
+        map.getPane('pane_PublicLand_3').style.zIndex = 403;
+        map.getPane('pane_PublicLand_3').style['mix-blend-mode'] = 'normal';
+        var layer_PublicLand_3 = new L.geoJson(json_PublicLand_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PublicLand_3',
+            layerName: 'layer_PublicLand_3',
+            pane: 'pane_PublicLand_3',
+            onEachFeature: pop_PublicLand_3,
+            style: style_PublicLand_3_0,
+        });
+        bounds_group.addLayer(layer_PublicLand_3);
+        map.addLayer(layer_PublicLand_3);
+        function pop_PublicPond_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Area</th>\
+                        <td>' + (feature.properties['Area'] !== null ? autolinker.link(String(feature.properties['Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_Acces</th>\
+                        <td>' + (feature.properties['Road_Acces'] !== null ? autolinker.link(String(feature.properties['Road_Acces']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">PWallCondi</th>\
+                        <td>' + (feature.properties['PWallCondi'] !== null ? autolinker.link(String(feature.properties['PWallCondi']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">PWallType</th>\
+                        <td>' + (feature.properties['PWallType'] !== null ? autolinker.link(String(feature.properties['PWallType']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perennial</th>\
+                        <td>' + (feature.properties['Perennial'] !== null ? autolinker.link(String(feature.properties['Perennial']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">C_Gaht</th>\
+                        <td>' + (feature.properties['C_Gaht'] !== null ? autolinker.link(String(feature.properties['C_Gaht']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">C_Farming</th>\
+                        <td>' + (feature.properties['C_Farming'] !== null ? autolinker.link(String(feature.properties['C_Farming']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">C_FishFarm</th>\
+                        <td>' + (feature.properties['C_FishFarm'] !== null ? autolinker.link(String(feature.properties['C_FishFarm']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">PumpIrriga</th>\
+                        <td>' + (feature.properties['PumpIrriga'] !== null ? autolinker.link(String(feature.properties['PumpIrriga']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">PumpDrinki</th>\
+                        <td>' + (feature.properties['PumpDrinki'] !== null ? autolinker.link(String(feature.properties['PumpDrinki']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Pollu_Weed</th>\
+                        <td>' + (feature.properties['Pollu_Weed'] !== null ? autolinker.link(String(feature.properties['Pollu_Weed']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Pollu_Plas</th>\
+                        <td>' + (feature.properties['Pollu_Plas'] !== null ? autolinker.link(String(feature.properties['Pollu_Plas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Pollu_Othe</th>\
+                        <td>' + (feature.properties['Pollu_Othe'] !== null ? autolinker.link(String(feature.properties['Pollu_Othe']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Work_Clean</th>\
+                        <td>' + (feature.properties['Work_Clean'] !== null ? autolinker.link(String(feature.properties['Work_Clean']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Work_PWall</th>\
+                        <td>' + (feature.properties['Work_PWall'] !== null ? autolinker.link(String(feature.properties['Work_PWall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Work_Other</th>\
+                        <td>' + (feature.properties['Work_Other'] !== null ? autolinker.link(String(feature.properties['Work_Other']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">MotorShed</th>\
+                        <td>' + (feature.properties['MotorShed'] !== null ? autolinker.link(String(feature.properties['MotorShed']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Remark</th>\
+                        <td>' + (feature.properties['Remark'] !== null ? autolinker.link(String(feature.properties['Remark']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PublicPond_4_0() {
+            return {
+                pane: 'pane_PublicPond_4',
+                opacity: 1,
+                color: 'rgba(38,89,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(55,126,184,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PublicPond_4');
+        map.getPane('pane_PublicPond_4').style.zIndex = 404;
+        map.getPane('pane_PublicPond_4').style['mix-blend-mode'] = 'normal';
+        var layer_PublicPond_4 = new L.geoJson(json_PublicPond_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PublicPond_4',
+            layerName: 'layer_PublicPond_4',
+            pane: 'pane_PublicPond_4',
+            onEachFeature: pop_PublicPond_4,
+            style: style_PublicPond_4_0,
+        });
+        bounds_group.addLayer(layer_PublicPond_4);
+        map.addLayer(layer_PublicPond_4);
+        function pop_PWDStateHighWay_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">OBJECTID_1</th>\
+                        <td>' + (feature.properties['OBJECTID_1'] !== null ? autolinker.link(String(feature.properties['OBJECTID_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">OBJECTID</th>\
+                        <td>' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Shape_Leng</th>\
+                        <td>' + (feature.properties['Shape_Leng'] !== null ? autolinker.link(String(feature.properties['Shape_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Shape_Le_1</th>\
+                        <td>' + (feature.properties['Shape_Le_1'] !== null ? autolinker.link(String(feature.properties['Shape_Le_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PWDStateHighWay_5_0() {
+            return {
+                pane: 'pane_PWDStateHighWay_5',
+                opacity: 1,
+                color: 'rgba(133,182,111,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PWDStateHighWay_5');
+        map.getPane('pane_PWDStateHighWay_5').style.zIndex = 405;
+        map.getPane('pane_PWDStateHighWay_5').style['mix-blend-mode'] = 'normal';
+        var layer_PWDStateHighWay_5 = new L.geoJson(json_PWDStateHighWay_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PWDStateHighWay_5',
+            layerName: 'layer_PWDStateHighWay_5',
+            pane: 'pane_PWDStateHighWay_5',
+            onEachFeature: pop_PWDStateHighWay_5,
+            style: style_PWDStateHighWay_5_0,
+        });
+        bounds_group.addLayer(layer_PWDStateHighWay_5);
+        map.addLayer(layer_PWDStateHighWay_5);
+        function pop_Rail_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">OBJECTID</th>\
+                        <td>' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">SHAPE_Leng</th>\
+                        <td>' + (feature.properties['SHAPE_Leng'] !== null ? autolinker.link(String(feature.properties['SHAPE_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Rail_6_0() {
+            return {
+                pane: 'pane_Rail_6',
+                opacity: 1,
+                color: 'rgba(190,178,151,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Rail_6');
+        map.getPane('pane_Rail_6').style.zIndex = 406;
+        map.getPane('pane_Rail_6').style['mix-blend-mode'] = 'normal';
+        var layer_Rail_6 = new L.geoJson(json_Rail_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Rail_6',
+            layerName: 'layer_Rail_6',
+            pane: 'pane_Rail_6',
+            onEachFeature: pop_Rail_6,
+            style: style_Rail_6_0,
+        });
+        bounds_group.addLayer(layer_Rail_6);
+        map.addLayer(layer_Rail_6);
+        function pop_Drainage_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">code</th>\
+                        <td>' + (feature.properties['code'] !== null ? autolinker.link(String(feature.properties['code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Length</th>\
+                        <td>' + (feature.properties['Length'] !== null ? autolinker.link(String(feature.properties['Length']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadName</th>\
+                        <td>' + (feature.properties['RoadName'] !== null ? autolinker.link(String(feature.properties['RoadName']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Side</th>\
+                        <td>' + (feature.properties['Side'] !== null ? autolinker.link(String(feature.properties['Side']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Width</th>\
+                        <td>' + (feature.properties['Width'] !== null ? autolinker.link(String(feature.properties['Width']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Depth</th>\
+                        <td>' + (feature.properties['Depth'] !== null ? autolinker.link(String(feature.properties['Depth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type</th>\
+                        <td>' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Drainage_7_0() {
+            return {
+                pane: 'pane_Drainage_7',
+                opacity: 1,
+                color: 'rgba(231,113,72,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Drainage_7');
+        map.getPane('pane_Drainage_7').style.zIndex = 407;
+        map.getPane('pane_Drainage_7').style['mix-blend-mode'] = 'normal';
+        var layer_Drainage_7 = new L.geoJson(json_Drainage_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Drainage_7',
+            layerName: 'layer_Drainage_7',
+            pane: 'pane_Drainage_7',
+            onEachFeature: pop_Drainage_7,
+            style: style_Drainage_7_0,
+        });
+        bounds_group.addLayer(layer_Drainage_7);
+        map.addLayer(layer_Drainage_7);
+        function pop_ProtectionWall_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Protection</th>\
+                        <td>' + (feature.properties['Protection'] !== null ? autolinker.link(String(feature.properties['Protection']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Shape_Leng</th>\
+                        <td>' + (feature.properties['Shape_Leng'] !== null ? autolinker.link(String(feature.properties['Shape_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ProtectionWall_8_0() {
+            return {
+                pane: 'pane_ProtectionWall_8',
+                opacity: 1,
+                color: 'rgba(190,178,151,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_ProtectionWall_8');
+        map.getPane('pane_ProtectionWall_8').style.zIndex = 408;
+        map.getPane('pane_ProtectionWall_8').style['mix-blend-mode'] = 'normal';
+        var layer_ProtectionWall_8 = new L.geoJson(json_ProtectionWall_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_ProtectionWall_8',
+            layerName: 'layer_ProtectionWall_8',
+            pane: 'pane_ProtectionWall_8',
+            onEachFeature: pop_ProtectionWall_8,
+            style: style_ProtectionWall_8_0,
+        });
+        bounds_group.addLayer(layer_ProtectionWall_8);
+        map.addLayer(layer_ProtectionWall_8);
+        function pop_Stream_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">OID_</th>\
+                        <td>' + (feature.properties['OID_'] !== null ? autolinker.link(String(feature.properties['OID_']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Shape_Leng</th>\
+                        <td>' + (feature.properties['Shape_Leng'] !== null ? autolinker.link(String(feature.properties['Shape_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type</th>\
+                        <td>' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Width</th>\
+                        <td>' + (feature.properties['Width'] !== null ? autolinker.link(String(feature.properties['Width']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Depth</th>\
+                        <td>' + (feature.properties['Depth'] !== null ? autolinker.link(String(feature.properties['Depth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Water_Usag</th>\
+                        <td>' + (feature.properties['Water_Usag'] !== null ? autolinker.link(String(feature.properties['Water_Usag']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Vegetation</th>\
+                        <td>' + (feature.properties['Vegetation'] !== null ? autolinker.link(String(feature.properties['Vegetation']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Perennial_</th>\
+                        <td>' + (feature.properties['Perennial_'] !== null ? autolinker.link(String(feature.properties['Perennial_']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">No_of_Bran</th>\
+                        <td>' + (feature.properties['No_of_Bran'] !== null ? autolinker.link(String(feature.properties['No_of_Bran']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Bridge</th>\
+                        <td>' + (feature.properties['Bridge'] !== null ? autolinker.link(String(feature.properties['Bridge']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Culvert</th>\
+                        <td>' + (feature.properties['Culvert'] !== null ? autolinker.link(String(feature.properties['Culvert']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Stream_9_0() {
+            return {
+                pane: 'pane_Stream_9',
+                opacity: 1,
+                color: 'rgba(72,123,182,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Stream_9');
+        map.getPane('pane_Stream_9').style.zIndex = 409;
+        map.getPane('pane_Stream_9').style['mix-blend-mode'] = 'normal';
+        var layer_Stream_9 = new L.geoJson(json_Stream_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Stream_9',
+            layerName: 'layer_Stream_9',
+            pane: 'pane_Stream_9',
+            onEachFeature: pop_Stream_9,
+            style: style_Stream_9_0,
+        });
+        bounds_group.addLayer(layer_Stream_9);
+        map.addLayer(layer_Stream_9);
+        function pop_RoadMullurkara_10(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">road_ward</th>\
+                        <td>' + (feature.properties['road_ward'] !== null ? autolinker.link(String(feature.properties['road_ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">road_refid</th>\
+                        <td>' + (feature.properties['road_refid'] !== null ? autolinker.link(String(feature.properties['road_refid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Node</th>\
+                        <td>' + (feature.properties['Node'] !== null ? autolinker.link(String(feature.properties['Node']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">road_name</th>\
+                        <td>' + (feature.properties['road_name'] !== null ? autolinker.link(String(feature.properties['road_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_Name</th>\
+                        <td>' + (feature.properties['Road_Name'] !== null ? autolinker.link(String(feature.properties['Road_Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">road_stype</th>\
+                        <td>' + (feature.properties['road_stype'] !== null ? autolinker.link(String(feature.properties['road_stype']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Length</th>\
+                        <td>' + (feature.properties['Length'] !== null ? autolinker.link(String(feature.properties['Length']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadStart</th>\
+                        <td>' + (feature.properties['RoadStart'] !== null ? autolinker.link(String(feature.properties['RoadStart']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">StartingPt</th>\
+                        <td>' + (feature.properties['StartingPt'] !== null ? autolinker.link(String(feature.properties['StartingPt']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadEnd</th>\
+                        <td>' + (feature.properties['RoadEnd'] !== null ? autolinker.link(String(feature.properties['RoadEnd']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">EndingPt</th>\
+                        <td>' + (feature.properties['EndingPt'] !== null ? autolinker.link(String(feature.properties['EndingPt']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">LandWidth</th>\
+                        <td>' + (feature.properties['LandWidth'] !== null ? autolinker.link(String(feature.properties['LandWidth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">CWidth</th>\
+                        <td>' + (feature.properties['CWidth'] !== null ? autolinker.link(String(feature.properties['CWidth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadType</th>\
+                        <td>' + (feature.properties['RoadType'] !== null ? autolinker.link(String(feature.properties['RoadType']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Category</th>\
+                        <td>' + (feature.properties['Category'] !== null ? autolinker.link(String(feature.properties['Category']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">TrafficDen</th>\
+                        <td>' + (feature.properties['TrafficDen'] !== null ? autolinker.link(String(feature.properties['TrafficDen']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Bus_Transp</th>\
+                        <td>' + (feature.properties['Bus_Transp'] !== null ? autolinker.link(String(feature.properties['Bus_Transp']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Remarks</th>\
+                        <td>' + (feature.properties['Remarks'] !== null ? autolinker.link(String(feature.properties['Remarks']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">frmtnwidth</th>\
+                        <td>' + (feature.properties['frmtnwidth'] !== null ? autolinker.link(String(feature.properties['frmtnwidth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RoadMullurkara_10_0() {
+            return {
+                pane: 'pane_RoadMullurkara_10',
+                opacity: 1,
+                color: 'rgba(59,106,54,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RoadMullurkara_10');
+        map.getPane('pane_RoadMullurkara_10').style.zIndex = 410;
+        map.getPane('pane_RoadMullurkara_10').style['mix-blend-mode'] = 'normal';
+        var layer_RoadMullurkara_10 = new L.geoJson(json_RoadMullurkara_10, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RoadMullurkara_10',
+            layerName: 'layer_RoadMullurkara_10',
+            pane: 'pane_RoadMullurkara_10',
+            onEachFeature: pop_RoadMullurkara_10,
+            style: style_RoadMullurkara_10_0,
+        });
+        bounds_group.addLayer(layer_RoadMullurkara_10);
+        map.addLayer(layer_RoadMullurkara_10);
+        function pop_Watertank_11(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_Acces</th>\
+                        <td>' + (feature.properties['Road_Acces'] !== null ? autolinker.link(String(feature.properties['Road_Acces']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Watertank_11_0() {
+            return {
+                pane: 'pane_Watertank_11',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(50,87,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,123,182,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Watertank_11');
+        map.getPane('pane_Watertank_11').style.zIndex = 411;
+        map.getPane('pane_Watertank_11').style['mix-blend-mode'] = 'normal';
+        var layer_Watertank_11 = new L.geoJson(json_Watertank_11, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Watertank_11',
+            layerName: 'layer_Watertank_11',
+            pane: 'pane_Watertank_11',
+            onEachFeature: pop_Watertank_11,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Watertank_11_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Watertank_11);
+        map.addLayer(layer_Watertank_11);
+        function pop_AnganwadiUnderConstruction_12(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">NAME</th>\
+                        <td>' + (feature.properties['NAME'] !== null ? autolinker.link(String(feature.properties['NAME']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">WARD</th>\
+                        <td>' + (feature.properties['WARD'] !== null ? autolinker.link(String(feature.properties['WARD']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_AnganwadiUnderConstruction_12_0() {
+            return {
+                pane: 'pane_AnganwadiUnderConstruction_12',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(114,155,111,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_AnganwadiUnderConstruction_12');
+        map.getPane('pane_AnganwadiUnderConstruction_12').style.zIndex = 412;
+        map.getPane('pane_AnganwadiUnderConstruction_12').style['mix-blend-mode'] = 'normal';
+        var layer_AnganwadiUnderConstruction_12 = new L.geoJson(json_AnganwadiUnderConstruction_12, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_AnganwadiUnderConstruction_12',
+            layerName: 'layer_AnganwadiUnderConstruction_12',
+            pane: 'pane_AnganwadiUnderConstruction_12',
+            onEachFeature: pop_AnganwadiUnderConstruction_12,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_AnganwadiUnderConstruction_12_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_AnganwadiUnderConstruction_12);
+        map.addLayer(layer_AnganwadiUnderConstruction_12);
+        function pop_CheepdamBridge_13(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">bridge_nam</th>\
+                        <td>' + (feature.properties['bridge_nam'] !== null ? autolinker.link(String(feature.properties['bridge_nam']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_acces</th>\
+                        <td>' + (feature.properties['Road_acces'] !== null ? autolinker.link(String(feature.properties['Road_acces']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_CheepdamBridge_13_0() {
+            return {
+                pane: 'pane_CheepdamBridge_13',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(50,87,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,123,182,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_CheepdamBridge_13');
+        map.getPane('pane_CheepdamBridge_13').style.zIndex = 413;
+        map.getPane('pane_CheepdamBridge_13').style['mix-blend-mode'] = 'normal';
+        var layer_CheepdamBridge_13 = new L.geoJson(json_CheepdamBridge_13, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_CheepdamBridge_13',
+            layerName: 'layer_CheepdamBridge_13',
+            pane: 'pane_CheepdamBridge_13',
+            onEachFeature: pop_CheepdamBridge_13,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_CheepdamBridge_13_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_CheepdamBridge_13);
+        map.addLayer(layer_CheepdamBridge_13);
+        function pop_Culvert_14(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">WARD</th>\
+                        <td>' + (feature.properties['WARD'] !== null ? autolinker.link(String(feature.properties['WARD']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadName</th>\
+                        <td>' + (feature.properties['RoadName'] !== null ? autolinker.link(String(feature.properties['RoadName']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Length</th>\
+                        <td>' + (feature.properties['Length'] !== null ? autolinker.link(String(feature.properties['Length']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Width</th>\
+                        <td>' + (feature.properties['Width'] !== null ? autolinker.link(String(feature.properties['Width']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Depth</th>\
+                        <td>' + (feature.properties['Depth'] !== null ? autolinker.link(String(feature.properties['Depth']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type</th>\
+                        <td>' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Culvert_14_0() {
+            return {
+                pane: 'pane_Culvert_14',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(190,178,151,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Culvert_14');
+        map.getPane('pane_Culvert_14').style.zIndex = 414;
+        map.getPane('pane_Culvert_14').style['mix-blend-mode'] = 'normal';
+        var layer_Culvert_14 = new L.geoJson(json_Culvert_14, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Culvert_14',
+            layerName: 'layer_Culvert_14',
+            pane: 'pane_Culvert_14',
+            onEachFeature: pop_Culvert_14,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Culvert_14_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Culvert_14);
+        map.addLayer(layer_Culvert_14);
+        function pop_Dip_15(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Dip_15_0() {
+            return {
+                pane: 'pane_Dip_15',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,89,137,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Dip_15');
+        map.getPane('pane_Dip_15').style.zIndex = 415;
+        map.getPane('pane_Dip_15').style['mix-blend-mode'] = 'normal';
+        var layer_Dip_15 = new L.geoJson(json_Dip_15, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Dip_15',
+            layerName: 'layer_Dip_15',
+            pane: 'pane_Dip_15',
+            onEachFeature: pop_Dip_15,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Dip_15_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Dip_15);
+        map.addLayer(layer_Dip_15);
+        function pop_MotorShed_16(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road_acces</th>\
+                        <td>' + (feature.properties['Road_acces'] !== null ? autolinker.link(String(feature.properties['Road_acces']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Roof</th>\
+                        <td>' + (feature.properties['Roof'] !== null ? autolinker.link(String(feature.properties['Roof']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Wall</th>\
+                        <td>' + (feature.properties['Wall'] !== null ? autolinker.link(String(feature.properties['Wall']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Floor</th>\
+                        <td>' + (feature.properties['Floor'] !== null ? autolinker.link(String(feature.properties['Floor']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Truss</th>\
+                        <td>' + (feature.properties['Truss'] !== null ? autolinker.link(String(feature.properties['Truss']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_MotorShed_16_0() {
+            return {
+                pane: 'pane_MotorShed_16',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,113,141,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_MotorShed_16');
+        map.getPane('pane_MotorShed_16').style.zIndex = 416;
+        map.getPane('pane_MotorShed_16').style['mix-blend-mode'] = 'normal';
+        var layer_MotorShed_16 = new L.geoJson(json_MotorShed_16, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_MotorShed_16',
+            layerName: 'layer_MotorShed_16',
+            pane: 'pane_MotorShed_16',
+            onEachFeature: pop_MotorShed_16,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_MotorShed_16_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_MotorShed_16);
+        map.addLayer(layer_MotorShed_16);
+        function pop_PublicTap_17(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Name</th>\
+                        <td>' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">RoadName</th>\
+                        <td>' + (feature.properties['RoadName'] !== null ? autolinker.link(String(feature.properties['RoadName']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Working</th>\
+                        <td>' + (feature.properties['Working'] !== null ? autolinker.link(String(feature.properties['Working']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PublicTap_17_0() {
+            return {
+                pane: 'pane_PublicTap_17',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(50,87,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,123,182,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PublicTap_17');
+        map.getPane('pane_PublicTap_17').style.zIndex = 417;
+        map.getPane('pane_PublicTap_17').style['mix-blend-mode'] = 'normal';
+        var layer_PublicTap_17 = new L.geoJson(json_PublicTap_17, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PublicTap_17',
+            layerName: 'layer_PublicTap_17',
+            pane: 'pane_PublicTap_17',
+            onEachFeature: pop_PublicTap_17,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_PublicTap_17_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_PublicTap_17);
+        map.addLayer(layer_PublicTap_17);
+        function pop_PublicWellBoreWell_18(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">OBJECTID</th>\
+                        <td>' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Id</th>\
+                        <td>' + (feature.properties['Id'] !== null ? autolinker.link(String(feature.properties['Id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Code</th>\
+                        <td>' + (feature.properties['Code'] !== null ? autolinker.link(String(feature.properties['Code']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road</th>\
+                        <td>' + (feature.properties['Road'] !== null ? autolinker.link(String(feature.properties['Road']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Condition</th>\
+                        <td>' + (feature.properties['Condition'] !== null ? autolinker.link(String(feature.properties['Condition']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Hand_Pump</th>\
+                        <td>' + (feature.properties['Hand_Pump'] !== null ? autolinker.link(String(feature.properties['Hand_Pump']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">well_name</th>\
+                        <td>' + (feature.properties['well_name'] !== null ? autolinker.link(String(feature.properties['well_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X_Cord</th>\
+                        <td>' + (feature.properties['X_Cord'] !== null ? autolinker.link(String(feature.properties['X_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y_Cord</th>\
+                        <td>' + (feature.properties['Y_Cord'] !== null ? autolinker.link(String(feature.properties['Y_Cord']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type</th>\
+                        <td>' + (feature.properties['Type'] !== null ? autolinker.link(String(feature.properties['Type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Working</th>\
+                        <td>' + (feature.properties['Working'] !== null ? autolinker.link(String(feature.properties['Working']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PublicWellBoreWell_18_0() {
+            return {
+                pane: 'pane_PublicWellBoreWell_18',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(50,87,128,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,123,182,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PublicWellBoreWell_18');
+        map.getPane('pane_PublicWellBoreWell_18').style.zIndex = 418;
+        map.getPane('pane_PublicWellBoreWell_18').style['mix-blend-mode'] = 'normal';
+        var layer_PublicWellBoreWell_18 = new L.geoJson(json_PublicWellBoreWell_18, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PublicWellBoreWell_18',
+            layerName: 'layer_PublicWellBoreWell_18',
+            pane: 'pane_PublicWellBoreWell_18',
+            onEachFeature: pop_PublicWellBoreWell_18,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_PublicWellBoreWell_18_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_PublicWellBoreWell_18);
+        map.addLayer(layer_PublicWellBoreWell_18);
+        function pop_Node_19(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Ward</th>\
+                        <td>' + (feature.properties['Ward'] !== null ? autolinker.link(String(feature.properties['Ward']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Nod_1</th>\
+                        <td>' + (feature.properties['Nod_1'] !== null ? autolinker.link(String(feature.properties['Nod_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Node_19_0() {
+            return {
+                pane: 'pane_Node_19',
+                radius: 5.0,
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,255,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Node_19');
+        map.getPane('pane_Node_19').style.zIndex = 419;
+        map.getPane('pane_Node_19').style['mix-blend-mode'] = 'normal';
+        var layer_Node_19 = new L.geoJson(json_Node_19, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Node_19',
+            layerName: 'layer_Node_19',
+            pane: 'pane_Node_19',
+            onEachFeature: pop_Node_19,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Node_19_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Node_19);
+        map.addLayer(layer_Node_19);
+        var overlaysTree = [
+            {label: '<img src="legend/Node_19.png" /> Node', layer: layer_Node_19},
+            {label: '<img src="legend/PublicWellBoreWell_18.png" /> Public Well & Bore Well', layer: layer_PublicWellBoreWell_18},
+            {label: '<img src="legend/PublicTap_17.png" /> Public Tap', layer: layer_PublicTap_17},
+            {label: '<img src="legend/MotorShed_16.png" /> Motor Shed', layer: layer_MotorShed_16},
+            {label: '<img src="legend/Dip_15.png" /> Dip', layer: layer_Dip_15},
+            {label: '<img src="legend/Culvert_14.png" /> Culvert', layer: layer_Culvert_14},
+            {label: '<img src="legend/CheepdamBridge_13.png" /> Cheep dam & Bridge', layer: layer_CheepdamBridge_13},
+            {label: '<img src="legend/AnganwadiUnderConstruction_12.png" /> Anganwadi Under Construction', layer: layer_AnganwadiUnderConstruction_12},
+            {label: '<img src="legend/Watertank_11.png" /> Water tank', layer: layer_Watertank_11},
+            {label: '<img src="legend/RoadMullurkara_10.png" /> Road Mullurkara', layer: layer_RoadMullurkara_10},
+            {label: '<img src="legend/Stream_9.png" /> Stream', layer: layer_Stream_9},
+            {label: '<img src="legend/ProtectionWall_8.png" /> Protection Wall', layer: layer_ProtectionWall_8},
+            {label: '<img src="legend/Drainage_7.png" /> Drainage', layer: layer_Drainage_7},
+            {label: '<img src="legend/Rail_6.png" /> Rail', layer: layer_Rail_6},
+            {label: '<img src="legend/PWDStateHighWay_5.png" /> PWD & State High Way', layer: layer_PWDStateHighWay_5},
+            {label: '<img src="legend/PublicPond_4.png" /> Public Pond', layer: layer_PublicPond_4},
+            {label: '<img src="legend/PublicLand_3.png" /> Public Land', layer: layer_PublicLand_3},
+            {label: '<img src="legend/PublicBuilding_2.png" /> Public Building', layer: layer_PublicBuilding_2},
+            {label: '<img src="legend/PlaceMark_1.png" /> Place Mark', layer: layer_PlaceMark_1},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+       var searchControl = new L.Control.Search({
+    layer: layer_RoadMullurkara_10,
+    initial: false,
+    hideMarkerOnCollapse: true,
+    propertyName: 'road_name',
+    moveToLocation: function (latlng, title, map) {
+        // Create a marker at the searched location
+        var marker = L.marker(latlng, {
+            title: title,
+            icon: L.divIcon({ className: 'custom-marker', html: '<b style="color: yellow; red; font-size: 20px;">' + title + '</b>' })
+        });
+
+        // Add the marker to the map
+        marker.addTo(map);
+
+        // Zoom to the location
+        map.setView(latlng, 17);  // Adjust the zoom level as needed
+
+        // Remove the marker after 3 seconds (adjust the delay as needed)
+        setTimeout(function () {
+            map.removeLayer(marker);
+        }, 3000);  // 3000 milliseconds = 3 seconds
+    }
+});
+
+map.addControl(searchControl);
+// Use CSS to position the control to the bottom-right corner
+var searchControlContainer = searchControl.getContainer();
+searchControlContainer.style.position = 'nill';
+searchControlContainer.style.top = 'nill';
+searchControlContainer.style.right = 'nill';
+searchControlContainer.style.zIndex = '1005';  // Higher z-index
+// Add the binoculars icon class
+var binocularsIcon = document.getElementsByClassName('search-button')[0];
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.style.position = 'nill';
+binocularsIcon.style.top = 'nill'; // Adjust the percentage as needed
+binocularsIcon.style.left = 'nill'; // Adjust the percentage as needed
+// Create a text box element
+var textBox = document.createElement('input');
+textBox.type = 'text';
+textBox.value = '< road search';
+textBox.style.width = '85px'; // Adjust the width as needed
+textBox.style.height = '25px'; // Adjust the height as needed
+// Append the text box next to the binoculars icon
+binocularsIcon.parentNode.appendChild(textBox);
+var searchControl = new L.Control.Search({
+    layer: layer_PublicBuilding_2,
+    initial: false,
+    hideMarkerOnCollapse: true,
+    propertyName: 'build_name',
+    moveToLocation: function (latlng, title, map) {
+        // Create a marker at the searched location
+        var marker = L.marker(latlng, {
+            title: title,
+            icon: L.divIcon({ className: 'custom-marker', html: '<b style="color: yellow; red; font-size: 20px;">' + title + '</b>' })
+        });
+
+        // Add the marker to the map
+        marker.addTo(map);
+
+        // Zoom to the location
+        map.setView(latlng, 17);  // Adjust the zoom level as needed
+
+        // Remove the marker after 3 seconds (adjust the delay as needed)
+        setTimeout(function () {
+            map.removeLayer(marker);
+        }, 3000);  // 3000 milliseconds = 3 seconds
+    }
+});
+
+map.addControl(searchControl);
+// Use CSS to position the control to the bottom-right corner
+var searchControlContainer = searchControl.getContainer();
+searchControlContainer.style.position = 'nill';
+searchControlContainer.style.top = 'nill';
+searchControlContainer.style.right = 'nill';
+searchControlContainer.style.zIndex = '1004';  // Higher z-index
+// Add the binoculars icon class
+var binocularsIcon = document.getElementsByClassName('search-button')[1];
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.style.position = 'nill';
+binocularsIcon.style.top = 'nill'; // Adjust the percentage as needed
+binocularsIcon.style.left = 'nill'; // Adjust the percentage as needed
+// Create a text box element
+var textBox = document.createElement('input');
+textBox.type = 'text';
+textBox.value = '< buildsearch';
+textBox.style.width = '85px'; // Adjust the width as needed
+textBox.style.height = '25px'; // Adjust the height as needed
+// Append the text box next to the binoculars icon
+binocularsIcon.parentNode.appendChild(textBox);
+var searchControl = new L.Control.Search({
+    layer: layer_PublicWellBoreWell_18,
+    initial: false,
+    hideMarkerOnCollapse: true,
+    propertyName: 'well_name',
+    moveToLocation: function (latlng, title, map) {
+        // Create a marker at the searched location
+        var marker = L.marker(latlng, {
+            title: title,
+            icon: L.divIcon({ className: 'custom-marker', html: '<b style="color: yellow; red; font-size: 20px;">' + title + '</b>' })
+        });
+
+        // Add the marker to the map
+        marker.addTo(map);
+
+        // Zoom to the location
+        map.setView(latlng, 17);  // Adjust the zoom level as needed
+
+        // Remove the marker after 3 seconds (adjust the delay as needed)
+        setTimeout(function () {
+            map.removeLayer(marker);
+        }, 3000);  // 3000 milliseconds = 3 seconds
+    }
+});
+
+map.addControl(searchControl);
+// Use CSS to position the control to the bottom-right corner
+var searchControlContainer = searchControl.getContainer();
+searchControlContainer.style.position = 'nill';
+searchControlContainer.style.top = 'nill';
+searchControlContainer.style.right = 'nill';
+searchControlContainer.style.zIndex = '1003';  // Higher z-index
+// Add the binoculars icon class
+var binocularsIcon = document.getElementsByClassName('search-button')[2];
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.className += ' fa fa-binoculars';
+binocularsIcon.style.position = 'nill';
+binocularsIcon.style.top = 'nill'; // Adjust the percentage as needed
+binocularsIcon.style.left = 'nill'; // Adjust the percentage as needed
+// Create a text box element
+var textBox = document.createElement('input');
+textBox.type = 'text';
+textBox.value = '<wellsearch';
+textBox.style.width = '85px'; // Adjust the width as needed
+textBox.style.height = '25px'; // Adjust the height as needed
+// Append the text box next to the binoculars icon
+binocularsIcon.parentNode.appendChild(textBox);
+
+        var mapDiv = document.getElementById('map');
+        var row = document.createElement('div');
+        row.className="row";
+        row.id="all";
+        row.style.height = "100%";
+        var col1 = document.createElement('div');
+        col1.className="col9";
+        col1.id = "mapWindow";
+        col1.style.height = "99%";
+        col1.style.width = "80%";
+        col1.style.display = "inline-block";
+        var col2 = document.createElement('div');
+        col2.className="col3";
+        col2.id = "menu";
+        col2.style.display = "inline-block";
+        mapDiv.parentNode.insertBefore(row, mapDiv);
+        document.getElementById("all").appendChild(col1);
+        document.getElementById("all").appendChild(col2);
+        col1.appendChild(mapDiv)
+        var Filters = {"road_stype": "str","road_name": "str","road_ward": "str"};
+        function filterFunc() {
+          map.eachLayer(function(lyr){
+          if ("options" in lyr && "dataVar" in lyr["options"]){
+            features = this[lyr["options"]["dataVar"]].features.slice(0);
+            try{
+              for (key in Filters){
+                keyS = key.replace(/[^a-zA-Z0-9_]/g, "")
+                if (Filters[key] == "str" || Filters[key] == "bool"){
+                  var selection = [];
+                  var options = document.getElementById("sel_" + keyS).options
+                  for (var i=0; i < options.length; i++) {
+                    if (options[i].selected) selection.push(options[i].value);
+                  }
+                    try{
+                      if (key in features[0].properties){
+                        for (i = features.length - 1;
+                          i >= 0; --i){
+                          if (selection.indexOf(
+                          features[i].properties[key])<0
+                          && selection.length>0) {
+                          features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                  }
+                }
+                if (Filters[key] == "int"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (parseInt(features[i].properties[key])
+                          < sliderVals[0]
+                          || parseInt(features[i].properties[key])
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "real"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (features[i].properties[key]
+                          < sliderVals[0]
+                          || features[i].properties[key]
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "date"
+                  || Filters[key] == "datetime"
+                  || Filters[key] == "time"){
+                  try{
+                    if (key in features[0].properties){
+                      HTMLkey = key.replace(/[&\/\\#,+()$~%.'":*?<>{} ]/g, '');
+                      startdate = document.getElementById("dat_" +
+                        HTMLkey + "_date1").value.replace(" ", "T");
+                      enddate = document.getElementById("dat_" +
+                        HTMLkey + "_date2").value.replace(" ", "T");
+                      for (i = features.length - 1; i >= 0; --i){
+                        if (features[i].properties[key] < startdate
+                          || features[i].properties[key] > enddate){
+                          features.splice(i,1);
+                        }
+                      }
+                    }
+                  } catch(err){
+                  }
+                }
+              }
+            } catch(err){
+            }
+          this[lyr["options"]["layerName"]].clearLayers();
+          this[lyr["options"]["layerName"]].addData(features);
+          }
+          })
+        }
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_road_stype = document.createElement('div');
+            div_road_stype.id = "div_road_stype";
+            div_road_stype.className= "filterselect";
+            document.getElementById("menu").appendChild(div_road_stype);
+            sel_road_stype = document.createElement('select');
+            sel_road_stype.multiple = true;
+            sel_road_stype.size = 4;
+            sel_road_stype.id = "sel_road_stype";
+            var road_stype_options_str = "";
+            sel_road_stype.onchange = function(){filterFunc()};
+            road_stype_options_str  += '<option value="Concrete">Concrete</option>';
+            road_stype_options_str  += '<option value="Earthen">Earthen</option>';
+            road_stype_options_str  += '<option value="Interlock">Interlock</option>';
+            road_stype_options_str  += '<option value="Nil">Nil</option>';
+            road_stype_options_str  += '<option value="PMC">PMC</option>';
+            sel_road_stype.innerHTML = road_stype_options_str;
+            div_road_stype.appendChild(sel_road_stype);
+            var lab_road_stype = document.createElement('div');
+            lab_road_stype.innerHTML = 'road_stype';
+            lab_road_stype.className = 'filterlabel';
+            div_road_stype.appendChild(lab_road_stype);
+            var reset_road_stype = document.createElement('div');
+            reset_road_stype.innerHTML = 'clear filter';
+            reset_road_stype.className = 'filterlabel';
+            reset_road_stype.onclick = function() {
+                var options = document.getElementById("sel_road_stype").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_road_stype.appendChild(reset_road_stype);
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_road_name = document.createElement('div');
+            div_road_name.id = "div_road_name";
+            div_road_name.className= "filterselect";
+            document.getElementById("menu").appendChild(div_road_name);
+            sel_road_name = document.createElement('select');
+            sel_road_name.multiple = true;
+            sel_road_name.size = 4;
+            sel_road_name.id = "sel_road_name";
+            var road_name_options_str = "";
+            sel_road_name.onchange = function(){filterFunc()};
+            road_name_options_str  += '<option value="77 Anganwadi Road">77 Anganwadi Road</option>';
+            road_name_options_str  += '<option value="86 No Anganwadi Road">86 No Anganwadi Road</option>';
+            road_name_options_str  += '<option value="88 No Anganwadi Road">88 No Anganwadi Road</option>';
+            road_name_options_str  += '<option value="A H Kunjimuhammad Road">A H Kunjimuhammad Road</option>';
+            road_name_options_str  += '<option value="A.K.G  Road">A.K.G  Road</option>';
+            road_name_options_str  += '<option value="APJ Road">APJ Road</option>';
+            road_name_options_str  += '<option value="Aali Musliyar Road">Aali Musliyar Road</option>';
+            road_name_options_str  += '<option value="Aashari Babu Etan Padi Road">Aashari Babu Etan Padi Road</option>';
+            road_name_options_str  += '<option value="Aashari Colony Road">Aashari Colony Road</option>';
+            road_name_options_str  += '<option value="Aashari Estate Road">Aashari Estate Road</option>';
+            road_name_options_str  += '<option value="Aashari Kund Sub Road">Aashari Kund Sub Road</option>';
+            road_name_options_str  += '<option value="Aashari Kundu Road">Aashari Kundu Road</option>';
+            road_name_options_str  += '<option value="Aashramam Link Road">Aashramam Link Road</option>';
+            road_name_options_str  += '<option value="Aashramam Road">Aashramam Road</option>';
+            road_name_options_str  += '<option value="Aashupathri Padi -Erakkadu padi Road">Aashupathri Padi -Erakkadu padi Road</option>';
+            road_name_options_str  += '<option value="Abdhu Road">Abdhu Road</option>';
+            road_name_options_str  += '<option value="African Swami Road">African Swami Road</option>';
+            road_name_options_str  += '<option value="Akamala Kannambara Pacha Colony Road">Akamala Kannambara Pacha Colony Road</option>';
+            road_name_options_str  += '<option value="Akamala kannambara pacha Colony Road">Akamala kannambara pacha Colony Road</option>';
+            road_name_options_str  += '<option value="Ambala Parambu Road">Ambala Parambu Road</option>';
+            road_name_options_str  += '<option value="Ambalam Kunnu Kanakkanmarkunnu link Lane Road">Ambalam Kunnu Kanakkanmarkunnu link Lane Road</option>';
+            road_name_options_str  += '<option value="Ambalam Kunnu N.S.S U.P School">Ambalam Kunnu N.S.S U.P School</option>';
+            road_name_options_str  += '<option value="Ambalam Kunnu School Road">Ambalam Kunnu School Road</option>';
+            road_name_options_str  += '<option value="Ambalamkunnu Kanakkanmarkunnu Road">Ambalamkunnu Kanakkanmarkunnu Road</option>';
+            road_name_options_str  += '<option value="Ambalanada Atoor Parappuram Road">Ambalanada Atoor Parappuram Road</option>';
+            road_name_options_str  += '<option value="Ambalanada Manapadi Road">Ambalanada Manapadi Road</option>';
+            road_name_options_str  += '<option value="Ambalanada Road">Ambalanada Road</option>';
+            road_name_options_str  += '<option value="Ambalanada Sub Road">Ambalanada Sub Road</option>';
+            road_name_options_str  += '<option value="Ambalaparambil Road">Ambalaparambil Road</option>';
+            road_name_options_str  += '<option value="Ambedkar Road">Ambedkar Road</option>';
+            road_name_options_str  += '<option value="Ammathvalappil Nadavazhi">Ammathvalappil Nadavazhi</option>';
+            road_name_options_str  += '<option value="Amoor Road">Amoor Road</option>';
+            road_name_options_str  += '<option value="Amoor Sub Road">Amoor Sub Road</option>';
+            road_name_options_str  += '<option value="Anganwadi Edavazhi">Anganwadi Edavazhi</option>';
+            road_name_options_str  += '<option value="Anganwadi Edavazhi Road">Anganwadi Edavazhi Road</option>';
+            road_name_options_str  += '<option value="Anganwadi Forest Road">Anganwadi Forest Road</option>';
+            road_name_options_str  += '<option value="Anganwadi Madrasa Road">Anganwadi Madrasa Road</option>';
+            road_name_options_str  += '<option value="Anganwadi No 79 Road">Anganwadi No 79 Road</option>';
+            road_name_options_str  += '<option value="Anganwadi Road">Anganwadi Road</option>';
+            road_name_options_str  += '<option value="Anganwadi Sub Road">Anganwadi Sub Road</option>';
+            road_name_options_str  += '<option value="Anjumoorthy Kshethram Link Road">Anjumoorthy Kshethram Link Road</option>';
+            road_name_options_str  += '<option value="Anjumoorthy Kshethram Road">Anjumoorthy Kshethram Road</option>';
+            road_name_options_str  += '<option value="Anjumoorthy Link Road">Anjumoorthy Link Road</option>';
+            road_name_options_str  += '<option value="Anjumoorthy Rice Mill  Road">Anjumoorthy Rice Mill  Road</option>';
+            road_name_options_str  += '<option value="Appunair Road">Appunair Road</option>';
+            road_name_options_str  += '<option value="Arafa Link Road">Arafa Link Road</option>';
+            road_name_options_str  += '<option value="Athikaparambil Road">Athikaparambil Road</option>';
+            road_name_options_str  += '<option value="Atoor Asurankundu Road">Atoor Asurankundu Road</option>';
+            road_name_options_str  += '<option value="Atoor Mana Padi Road">Atoor Mana Padi Road</option>';
+            road_name_options_str  += '<option value="Atoor-Padinjarenada Ambalanada Road">Atoor-Padinjarenada Ambalanada Road</option>';
+            road_name_options_str  += '<option value="Auditorium Road">Auditorium Road</option>';
+            road_name_options_str  += '<option value="Ayappan Kulam Road">Ayappan Kulam Road</option>';
+            road_name_options_str  += '<option value="Ayyankali Road">Ayyankali Road</option>';
+            road_name_options_str  += '<option value="Ayyankulam Road">Ayyankulam Road</option>';
+            road_name_options_str  += '<option value="Ayyankulangara Mahakali Kshethram Road">Ayyankulangara Mahakali Kshethram Road</option>';
+            road_name_options_str  += '<option value="Ayyankulangara Mahakali Kshethram Road 1">Ayyankulangara Mahakali Kshethram Road 1</option>';
+            road_name_options_str  += '<option value="B.S.N.L Road">B.S.N.L Road</option>';
+            road_name_options_str  += '<option value="Bhagavathi Kunnu Road">Bhagavathi Kunnu Road</option>';
+            road_name_options_str  += '<option value="Bhagavathi Kunnu Sub Road 1">Bhagavathi Kunnu Sub Road 1</option>';
+            road_name_options_str  += '<option value="Bhagavathi kunnu  Sub Road 2">Bhagavathi kunnu  Sub Road 2</option>';
+            road_name_options_str  += '<option value="Block Road">Block Road</option>';
+            road_name_options_str  += '<option value="Block Road Sub">Block Road Sub</option>';
+            road_name_options_str  += '<option value="Bypass Road">Bypass Road</option>';
+            road_name_options_str  += '<option value="Chakanam paramb Ring Road">Chakanam paramb Ring Road</option>';
+            road_name_options_str  += '<option value="Chakanam paramb Road1">Chakanam paramb Road1</option>';
+            road_name_options_str  += '<option value="Chakanam paramb Road2">Chakanam paramb Road2</option>';
+            road_name_options_str  += '<option value="Chakanam paramb poniyath Ring Road">Chakanam paramb poniyath Ring Road</option>';
+            road_name_options_str  += '<option value="Chamachamkunnu Sub Road">Chamachamkunnu Sub Road</option>';
+            road_name_options_str  += '<option value="Chamachamkunnu Sub Road 2">Chamachamkunnu Sub Road 2</option>';
+            road_name_options_str  += '<option value="Chammichettiyarpadi Concrete Road">Chammichettiyarpadi Concrete Road</option>';
+            road_name_options_str  += '<option value="Chammichettiyarpadi Road">Chammichettiyarpadi Road</option>';
+            road_name_options_str  += '<option value="Chandikulam Road">Chandikulam Road</option>';
+            road_name_options_str  += '<option value="Cheenikal Road">Cheenikal Road</option>';
+            road_name_options_str  += '<option value="Cheguvera Nagar Road">Cheguvera Nagar Road</option>';
+            road_name_options_str  += '<option value="Chekutti Road">Chekutti Road</option>';
+            road_name_options_str  += '<option value="Chembanpadi Pacha Colony Road">Chembanpadi Pacha Colony Road</option>';
+            road_name_options_str  += '<option value="Chembath Padi Road">Chembath Padi Road</option>';
+            road_name_options_str  += '<option value="Chemmachal Colony Road">Chemmachal Colony Road</option>';
+            road_name_options_str  += '<option value="Cherum Parambu Road">Cherum Parambu Road</option>';
+            road_name_options_str  += '<option value="Cherum Parambu Sub Road">Cherum Parambu Sub Road</option>';
+            road_name_options_str  += '<option value="Cheruvara Road">Cheruvara Road</option>';
+            road_name_options_str  += '<option value="Chirannenkadu Road">Chirannenkadu Road</option>';
+            road_name_options_str  += '<option value="Chulli Road">Chulli Road</option>';
+            road_name_options_str  += '<option value="Chulli valappil Road">Chulli valappil Road</option>';
+            road_name_options_str  += '<option value="Companypadi Ambalanada  Sub Road 1">Companypadi Ambalanada  Sub Road 1</option>';
+            road_name_options_str  += '<option value="Companypadi Ambalanada Road">Companypadi Ambalanada Road</option>';
+            road_name_options_str  += '<option value="Companypadi Centril Ninnum Panchayat Kinnar Opposite Road">Companypadi Centril Ninnum Panchayat Kinnar Opposite Road</option>';
+            road_name_options_str  += '<option value="Crusher Road">Crusher Road</option>';
+            road_name_options_str  += '<option value="E M S Link Road">E M S Link Road</option>';
+            road_name_options_str  += '<option value="E.M.S Road">E.M.S Road</option>';
+            road_name_options_str  += '<option value="Edalamkunnu Ring Road">Edalamkunnu Ring Road</option>';
+            road_name_options_str  += '<option value="Edalamkunnu Ring Sub Road">Edalamkunnu Ring Sub Road</option>';
+            road_name_options_str  += '<option value="Edalamkunnu Road 1">Edalamkunnu Road 1</option>';
+            road_name_options_str  += '<option value="Edalamkunnu Road 2">Edalamkunnu Road 2</option>';
+            road_name_options_str  += '<option value="Edalamkunnu Sub Road 2">Edalamkunnu Sub Road 2</option>';
+            road_name_options_str  += '<option value="Edappara Colony Edavazhi">Edappara Colony Edavazhi</option>';
+            road_name_options_str  += '<option value="Edappara Colony Kundu Parambu Road">Edappara Colony Kundu Parambu Road</option>';
+            road_name_options_str  += '<option value="Edappara Colony Road">Edappara Colony Road</option>';
+            road_name_options_str  += '<option value="Edappara Road">Edappara Road</option>';
+            road_name_options_str  += '<option value="Edasheri Road">Edasheri Road</option>';
+            road_name_options_str  += '<option value="Erakkad Road">Erakkad Road</option>';
+            road_name_options_str  += '<option value="Erakkad Road 1">Erakkad Road 1</option>';
+            road_name_options_str  += '<option value="Ezhuthachan Valappil Road">Ezhuthachan Valappil Road</option>';
+            road_name_options_str  += '<option value="Ezhuthachan Veetil Road">Ezhuthachan Veetil Road</option>';
+            road_name_options_str  += '<option value="FHC  Mullurkara Road">FHC  Mullurkara Road</option>';
+            road_name_options_str  += '<option value="FHC Sub Road 1">FHC Sub Road 1</option>';
+            road_name_options_str  += '<option value="FHC Sub Road 2">FHC Sub Road 2</option>';
+            road_name_options_str  += '<option value="Farm Road">Farm Road</option>';
+            road_name_options_str  += '<option value="Gandhi Nagar Link Road">Gandhi Nagar Link Road</option>';
+            road_name_options_str  += '<option value="Gandhi Nagar Road">Gandhi Nagar Road</option>';
+            road_name_options_str  += '<option value="Gangadharan Padi Road">Gangadharan Padi Road</option>';
+            road_name_options_str  += '<option value="Ground Road">Ground Road</option>';
+            road_name_options_str  += '<option value="Hanuman Kovil Road">Hanuman Kovil Road</option>';
+            road_name_options_str  += '<option value="Health Centre Road">Health Centre Road</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Road">High School Kollam Makk Road</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 1">High School Kollam Makk Sub Road 1</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 10">High School Kollam Makk Sub Road 10</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 11">High School Kollam Makk Sub Road 11</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 12">High School Kollam Makk Sub Road 12</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 2">High School Kollam Makk Sub Road 2</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 3">High School Kollam Makk Sub Road 3</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 6">High School Kollam Makk Sub Road 6</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 7">High School Kollam Makk Sub Road 7</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 8">High School Kollam Makk Sub Road 8</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk Sub Road 9">High School Kollam Makk Sub Road 9</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk sub Road 4">High School Kollam Makk sub Road 4</option>';
+            road_name_options_str  += '<option value="High School Kollam Makk sub Road 5">High School Kollam Makk sub Road 5</option>';
+            road_name_options_str  += '<option value="Holy Angel&apos;s School Road">Holy Angel&apos;s School Road</option>';
+            road_name_options_str  += '<option value="Illi Kottiyil Road">Illi Kottiyil Road</option>';
+            road_name_options_str  += '<option value="Immeenni Road">Immeenni Road</option>';
+            road_name_options_str  += '<option value="Indhu Road">Indhu Road</option>';
+            road_name_options_str  += '<option value="Indiraji Road">Indiraji Road</option>';
+            road_name_options_str  += '<option value="Indiraji Sub Road">Indiraji Sub Road</option>';
+            road_name_options_str  += '<option value="Indiraji sub Road">Indiraji sub Road</option>';
+            road_name_options_str  += '<option value="Iruneelamkodu Kalakundu Road">Iruneelamkodu Kalakundu Road</option>';
+            road_name_options_str  += '<option value="Irunilamkodu Ambalam  Road">Irunilamkodu Ambalam  Road</option>';
+            road_name_options_str  += '<option value="Irunilamkodu Ambalam Road">Irunilamkodu Ambalam Road</option>';
+            road_name_options_str  += '<option value="Irunilamkodu Kanambara Road">Irunilamkodu Kanambara Road</option>';
+            road_name_options_str  += '<option value="Joseph Mundasheri Road">Joseph Mundasheri Road</option>';
+            road_name_options_str  += '<option value="Juma masjid Road">Juma masjid Road</option>';
+            road_name_options_str  += '<option value="K&V  Crushing Industries Road">K&V  Crushing Industries Road</option>';
+            road_name_options_str  += '<option value="Kachi Padi Idavazhi Foot Step">Kachi Padi Idavazhi Foot Step</option>';
+            road_name_options_str  += '<option value="Kalarikkal Road">Kalarikkal Road</option>';
+            road_name_options_str  += '<option value="Kalarikkal Road 1">Kalarikkal Road 1</option>';
+            road_name_options_str  += '<option value="Kalarikkal Road 2">Kalarikkal Road 2</option>';
+            road_name_options_str  += '<option value="Kalazhi Padi Road">Kalazhi Padi Road</option>';
+            road_name_options_str  += '<option value="Kalladi Approach Road 1">Kalladi Approach Road 1</option>';
+            road_name_options_str  += '<option value="Kalladi Approach Road 2">Kalladi Approach Road 2</option>';
+            road_name_options_str  += '<option value="Kalladi Road">Kalladi Road</option>';
+            road_name_options_str  += '<option value="Kamalamma Road">Kamalamma Road</option>';
+            road_name_options_str  += '<option value="Kambidi Road 1">Kambidi Road 1</option>';
+            road_name_options_str  += '<option value="Kambidi Road 2">Kambidi Road 2</option>';
+            road_name_options_str  += '<option value="Kanakkanmarkunnu Byline Award">Kanakkanmarkunnu Byline Award</option>';
+            road_name_options_str  += '<option value="Kanakkanmarkunnu Byline Road">Kanakkanmarkunnu Byline Road</option>';
+            road_name_options_str  += '<option value="Kanakkanmarkunnu Colony Vazhi">Kanakkanmarkunnu Colony Vazhi</option>';
+            road_name_options_str  += '<option value="Kanjeerakkuzhi Road">Kanjeerakkuzhi Road</option>';
+            road_name_options_str  += '<option value="Kanjirassery  Thekekara Road">Kanjirassery  Thekekara Road</option>';
+            road_name_options_str  += '<option value="Kanjirassery Housing Colony Road">Kanjirassery Housing Colony Road</option>';
+            road_name_options_str  += '<option value="Kanjirassery Konathumukku Road">Kanjirassery Konathumukku Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Forest Road">Kannamppara Forest Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Ground Road">Kannamppara Ground Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Kanjirasherry Road">Kannamppara Kanjirasherry Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Ring Road">Kannamppara Ring Road</option>';
+            road_name_options_str  += '<option value="Kannamppara SC Colony Road">Kannamppara SC Colony Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Thomas Padi Road">Kannamppara Thomas Padi Road</option>';
+            road_name_options_str  += '<option value="Kannamppara Vellachattam  Road">Kannamppara Vellachattam  Road</option>';
+            road_name_options_str  += '<option value="Kapparath Road">Kapparath Road</option>';
+            road_name_options_str  += '<option value="Kapparath Sub Road">Kapparath Sub Road</option>';
+            road_name_options_str  += '<option value="Karaanjeri Road">Karaanjeri Road</option>';
+            road_name_options_str  += '<option value="Karimbipadi Road">Karimbipadi Road</option>';
+            road_name_options_str  += '<option value="Karingadath Thattilpadi Road">Karingadath Thattilpadi Road</option>';
+            road_name_options_str  += '<option value="Kayithinkal Road">Kayithinkal Road</option>';
+            road_name_options_str  += '<option value="Kelappan Road">Kelappan Road</option>';
+            road_name_options_str  += '<option value="Kizhakku Padam Sub Road">Kizhakku Padam Sub Road</option>';
+            road_name_options_str  += '<option value="Kizhakottil Road">Kizhakottil Road</option>';
+            road_name_options_str  += '<option value="Kizhu Padam Road">Kizhu Padam Road</option>';
+            road_name_options_str  += '<option value="Kizhu Padam Sub Road">Kizhu Padam Sub Road</option>';
+            road_name_options_str  += '<option value="Kochunni Nayar Road">Kochunni Nayar Road</option>';
+            road_name_options_str  += '<option value="Kodakadath Padi Colony  Sub Road 1">Kodakadath Padi Colony  Sub Road 1</option>';
+            road_name_options_str  += '<option value="Kodakadath Padi Colony Road">Kodakadath Padi Colony Road</option>';
+            road_name_options_str  += '<option value="Kodakadath Padi Sub Road 2">Kodakadath Padi Sub Road 2</option>';
+            road_name_options_str  += '<option value="Kodakadath Padi Sub Road 3">Kodakadath Padi Sub Road 3</option>';
+            road_name_options_str  += '<option value="Kodaykadth Link Road">Kodaykadth Link Road</option>';
+            road_name_options_str  += '<option value="Kodiyeri Road">Kodiyeri Road</option>';
+            road_name_options_str  += '<option value="Kokkarikundu Forest Road">Kokkarikundu Forest Road</option>';
+            road_name_options_str  += '<option value="Kokkarikundu Nadavazhi Road">Kokkarikundu Nadavazhi Road</option>';
+            road_name_options_str  += '<option value="Kokkarikundu Road">Kokkarikundu Road</option>';
+            road_name_options_str  += '<option value="Kokkarikundu Sub Road">Kokkarikundu Sub Road</option>';
+            road_name_options_str  += '<option value="Kokkurikundu Road">Kokkurikundu Road</option>';
+            road_name_options_str  += '<option value="Kolanjeri Padam Road">Kolanjeri Padam Road</option>';
+            road_name_options_str  += '<option value="Kolavalli Bylane 1">Kolavalli Bylane 1</option>';
+            road_name_options_str  += '<option value="Kolavalli Road">Kolavalli Road</option>';
+            road_name_options_str  += '<option value="Kolayaratil Road">Kolayaratil Road</option>';
+            road_name_options_str  += '<option value="Kollam Makk Mandalamkunn Sub Road 1">Kollam Makk Mandalamkunn Sub Road 1</option>';
+            road_name_options_str  += '<option value="Kollam Makk Mandalamkunn Sub Road 2">Kollam Makk Mandalamkunn Sub Road 2</option>';
+            road_name_options_str  += '<option value="Kollam Makk Mandalamkunn Sub Road 3">Kollam Makk Mandalamkunn Sub Road 3</option>';
+            road_name_options_str  += '<option value="Kollam Makk Valavu Bypass  Road">Kollam Makk Valavu Bypass  Road</option>';
+            road_name_options_str  += '<option value="Kollam Makkk Mandalamkunn Road">Kollam Makkk Mandalamkunn Road</option>';
+            road_name_options_str  += '<option value="Konnathumukk Vijayachandran Padi Road">Konnathumukk Vijayachandran Padi Road</option>';
+            road_name_options_str  += '<option value="Kotakullam Road">Kotakullam Road</option>';
+            road_name_options_str  += '<option value="Kotarappat Road">Kotarappat Road</option>';
+            road_name_options_str  += '<option value="Kotarappat chulli Ring Road">Kotarappat chulli Ring Road</option>';
+            road_name_options_str  += '<option value="Kothanathparambil Road">Kothanathparambil Road</option>';
+            road_name_options_str  += '<option value="Kottakadi Kavu Ambalam Road">Kottakadi Kavu Ambalam Road</option>';
+            road_name_options_str  += '<option value="Kottakulam Padasekharam Road">Kottakulam Padasekharam Road</option>';
+            road_name_options_str  += '<option value="Kovil By Road">Kovil By Road</option>';
+            road_name_options_str  += '<option value="Kovil Road">Kovil Road</option>';
+            road_name_options_str  += '<option value="Krishna Pilla Road">Krishna Pilla Road</option>';
+            road_name_options_str  += '<option value="Kuduman Road">Kuduman Road</option>';
+            road_name_options_str  += '<option value="Kula Parambil Road">Kula Parambil Road</option>';
+            road_name_options_str  += '<option value="Kulambu Ring Road">Kulambu Ring Road</option>';
+            road_name_options_str  += '<option value="Kulambu Road">Kulambu Road</option>';
+            road_name_options_str  += '<option value="Kulangara Road">Kulangara Road</option>';
+            road_name_options_str  += '<option value="Kulathinkal Road">Kulathinkal Road</option>';
+            road_name_options_str  += '<option value="Kulathur Padi Road">Kulathur Padi Road</option>';
+            road_name_options_str  += '<option value="Kumaran Vayidar Road">Kumaran Vayidar Road</option>';
+            road_name_options_str  += '<option value="Kumaranashan Road">Kumaranashan Road</option>';
+            road_name_options_str  += '<option value="Kummatyil Road">Kummatyil Road</option>';
+            road_name_options_str  += '<option value="Kunjali Marakkar Road">Kunjali Marakkar Road</option>';
+            road_name_options_str  += '<option value="Kunnath Peedikayil Road">Kunnath Peedikayil Road</option>';
+            road_name_options_str  += '<option value="Kunnathu Peedika Road">Kunnathu Peedika Road</option>';
+            road_name_options_str  += '<option value="Kurumbalaseri Temple Road">Kurumbalaseri Temple Road</option>';
+            road_name_options_str  += '<option value="Kuruppathu Valappil Road">Kuruppathu Valappil Road</option>';
+            road_name_options_str  += '<option value="Kuttala Sreeramadas Road">Kuttala Sreeramadas Road</option>';
+            road_name_options_str  += '<option value="Kuzhupully Road">Kuzhupully Road</option>';
+            road_name_options_str  += '<option value="Laksham Veedu Road">Laksham Veedu Road</option>';
+            road_name_options_str  += '<option value="Lakshmi Padi Road">Lakshmi Padi Road</option>';
+            road_name_options_str  += '<option value="Lakshmis Road">Lakshmis Road</option>';
+            road_name_options_str  += '<option value="Leela Nadavazhi Road">Leela Nadavazhi Road</option>';
+            road_name_options_str  += '<option value="Link Road">Link Road</option>';
+            road_name_options_str  += '<option value="Madrasa Link Road">Madrasa Link Road</option>';
+            road_name_options_str  += '<option value="Madrasa Road">Madrasa Road</option>';
+            road_name_options_str  += '<option value="Madrasa Road 1">Madrasa Road 1</option>';
+            road_name_options_str  += '<option value="Madrasa Road 2">Madrasa Road 2</option>';
+            road_name_options_str  += '<option value="Mahal Road">Mahal Road</option>';
+            road_name_options_str  += '<option value="Mahathma Road">Mahathma Road</option>';
+            road_name_options_str  += '<option value="Mamooti Road">Mamooti Road</option>';
+            road_name_options_str  += '<option value="Mana Road">Mana Road</option>';
+            road_name_options_str  += '<option value="Manakaparambil Road">Manakaparambil Road</option>';
+            road_name_options_str  += '<option value="Manakottu Kavu Bagavathi Road">Manakottu Kavu Bagavathi Road</option>';
+            road_name_options_str  += '<option value="Manakottu Kavu Road">Manakottu Kavu Road</option>';
+            road_name_options_str  += '<option value="Manaladi Parappuram Paanjal sub Road">Manaladi Parappuram Paanjal sub Road</option>';
+            road_name_options_str  += '<option value="Manaladi Parapuram panjal Road">Manaladi Parapuram panjal Road</option>';
+            road_name_options_str  += '<option value="Mandalamkunnu  Ambalanada Road">Mandalamkunnu  Ambalanada Road</option>';
+            road_name_options_str  += '<option value="Mandalamkunnu  Ambalanada Sub Road">Mandalamkunnu  Ambalanada Sub Road</option>';
+            road_name_options_str  += '<option value="Mandalamkunnu Kollam Makk Road">Mandalamkunnu Kollam Makk Road</option>';
+            road_name_options_str  += '<option value="Mandalamkunnu Link Road">Mandalamkunnu Link Road</option>';
+            road_name_options_str  += '<option value="Mandhiyil Road">Mandhiyil Road</option>';
+            road_name_options_str  += '<option value="Mannathu Padmanaban Road">Mannathu Padmanaban Road</option>';
+            road_name_options_str  += '<option value="Manneyumkottu Road">Manneyumkottu Road</option>';
+            road_name_options_str  += '<option value="Mannuvattam Masjidh link Road">Mannuvattam Masjidh link Road</option>';
+            road_name_options_str  += '<option value="Masjeed Road">Masjeed Road</option>';
+            road_name_options_str  += '<option value="Masjidh Road">Masjidh Road</option>';
+            road_name_options_str  += '<option value="Medavara Dam Road">Medavara Dam Road</option>';
+            road_name_options_str  += '<option value="Medavara Dam Sub Road 1">Medavara Dam Sub Road 1</option>';
+            road_name_options_str  += '<option value="Medavara Dam Sub Road 2">Medavara Dam Sub Road 2</option>';
+            road_name_options_str  += '<option value="Medavara Dam Sub Road 3">Medavara Dam Sub Road 3</option>';
+            road_name_options_str  += '<option value="Melutmukk Road">Melutmukk Road</option>';
+            road_name_options_str  += '<option value="Melutmukk Road2">Melutmukk Road2</option>';
+            road_name_options_str  += '<option value="Menakath Assanpadi Road">Menakath Assanpadi Road</option>';
+            road_name_options_str  += '<option value="Michabhumi Road">Michabhumi Road</option>';
+            road_name_options_str  += '<option value="Mohanam Road">Mohanam Road</option>';
+            road_name_options_str  += '<option value="Mohanan Padi Road">Mohanan Padi Road</option>';
+            road_name_options_str  += '<option value="MookilaKadu Sub Road 2">MookilaKadu Sub Road 2</option>';
+            road_name_options_str  += '<option value="Mookilakadu Road">Mookilakadu Road</option>';
+            road_name_options_str  += '<option value="Mookilakadu sub Road 1">Mookilakadu sub Road 1</option>';
+            road_name_options_str  += '<option value="Moosa Road">Moosa Road</option>';
+            road_name_options_str  += '<option value="Mullurkara Panchayat Road">Mullurkara Panchayat Road</option>';
+            road_name_options_str  += '<option value="Mummy Haji Road">Mummy Haji Road</option>';
+            road_name_options_str  += '<option value="Mummy Haji Sub Road">Mummy Haji Sub Road</option>';
+            road_name_options_str  += '<option value="Mundiyam Kavu Road">Mundiyam Kavu Road</option>';
+            road_name_options_str  += '<option value="Murakanpadi Edavazhi">Murakanpadi Edavazhi</option>';
+            road_name_options_str  += '<option value="Nadavazhi">Nadavazhi</option>';
+            road_name_options_str  += '<option value="Nambiyar Padi Road">Nambiyar Padi Road</option>';
+            road_name_options_str  += '<option value="Naripatta Road">Naripatta Road</option>';
+            road_name_options_str  += '<option value="Naripatta Sub Road">Naripatta Sub Road</option>';
+            road_name_options_str  += '<option value="Nasrath Sub Road">Nasrath Sub Road</option>';
+            road_name_options_str  += '<option value="Nayadi Colony Concrete Road">Nayadi Colony Concrete Road</option>';
+            road_name_options_str  += '<option value="Nayadi Colony Edavazhi 2">Nayadi Colony Edavazhi 2</option>';
+            road_name_options_str  += '<option value="Nayadi Colony Edavazhi Road">Nayadi Colony Edavazhi Road</option>';
+            road_name_options_str  += '<option value="Nayadi Colony Swaminathanpadi Road">Nayadi Colony Swaminathanpadi Road</option>';
+            road_name_options_str  += '<option value="Nayadikulam Mannvattam Road">Nayadikulam Mannvattam Road</option>';
+            road_name_options_str  += '<option value="Nayadikulam Mannvattam Sub Road">Nayadikulam Mannvattam Sub Road</option>';
+            road_name_options_str  += '<option value="Nayakara  Road">Nayakara  Road</option>';
+            road_name_options_str  += '<option value="Nayanar  Road">Nayanar  Road</option>';
+            road_name_options_str  += '<option value="Nayanar Road">Nayanar Road</option>';
+            road_name_options_str  += '<option value="Nayanar end Road">Nayanar end Road</option>';
+            road_name_options_str  += '<option value="Nayanar link Road">Nayanar link Road</option>';
+            road_name_options_str  += '<option value="Nayar Veetil Sudha Padi Road">Nayar Veetil Sudha Padi Road</option>';
+            road_name_options_str  += '<option value="Nazrath Grace School Road">Nazrath Grace School Road</option>';
+            road_name_options_str  += '<option value="Nazrath Road">Nazrath Road</option>';
+            road_name_options_str  += '<option value="Nazrath Sub Road">Nazrath Sub Road</option>';
+            road_name_options_str  += '<option value="Neeliyamma Padi Link Road">Neeliyamma Padi Link Road</option>';
+            road_name_options_str  += '<option value="Neeliyamma Padi Road">Neeliyamma Padi Road</option>';
+            road_name_options_str  += '<option value="Neetiyath Link Road 1">Neetiyath Link Road 1</option>';
+            road_name_options_str  += '<option value="Neetiyath Road">Neetiyath Road</option>';
+            road_name_options_str  += '<option value="Neruvin Kunnu Colony  Road">Neruvin Kunnu Colony  Road</option>';
+            road_name_options_str  += '<option value="Neythukulangara Road">Neythukulangara Road</option>';
+            road_name_options_str  += '<option value="Neythukulangara Sub Road">Neythukulangara Sub Road</option>';
+            road_name_options_str  += '<option value="Njarakkal Road">Njarakkal Road</option>';
+            road_name_options_str  += '<option value="Nodungottu Mukku Road">Nodungottu Mukku Road</option>';
+            road_name_options_str  += '<option value="Nodungottu Mukku Sub Road">Nodungottu Mukku Sub Road</option>';
+            road_name_options_str  += '<option value="Nodungottu Mukku Sub Road 2">Nodungottu Mukku Sub Road 2</option>';
+            road_name_options_str  += '<option value="Nodungottu Mukku Sub Road 3">Nodungottu Mukku Sub Road 3</option>';
+            road_name_options_str  += '<option value="Odungattu Padi Road">Odungattu Padi Road</option>';
+            road_name_options_str  += '<option value="Odungattuvalappil Road">Odungattuvalappil Road</option>';
+            road_name_options_str  += '<option value="Oovu Paalam Road">Oovu Paalam Road</option>';
+            road_name_options_str  += '<option value="Ottuparakkal Kutiyaali Road">Ottuparakkal Kutiyaali Road</option>';
+            road_name_options_str  += '<option value="Ottuparakkal Road">Ottuparakkal Road</option>';
+            road_name_options_str  += '<option value="P.K.M Road">P.K.M Road</option>';
+            road_name_options_str  += '<option value="PWD Sub Road">PWD Sub Road</option>';
+            road_name_options_str  += '<option value="Paaliyam Parambu Colony Road">Paaliyam Parambu Colony Road</option>';
+            road_name_options_str  += '<option value="Paangathpadi Road">Paangathpadi Road</option>';
+            road_name_options_str  += '<option value="Pacha Colony Road">Pacha Colony Road</option>';
+            road_name_options_str  += '<option value="Padinjarethil Road">Padinjarethil Road</option>';
+            road_name_options_str  += '<option value="Palakka Parambu Road">Palakka Parambu Road</option>';
+            road_name_options_str  += '<option value="Palanilkum Thotiyil Road">Palanilkum Thotiyil Road</option>';
+            road_name_options_str  += '<option value="Paliyamparambu ByRoad">Paliyamparambu ByRoad</option>';
+            road_name_options_str  += '<option value="Paliyamparambu Colony Road">Paliyamparambu Colony Road</option>';
+            road_name_options_str  += '<option value="Paliyamparambu Kovil Road">Paliyamparambu Kovil Road</option>';
+            road_name_options_str  += '<option value="Paliyamparambu New By Road">Paliyamparambu New By Road</option>';
+            road_name_options_str  += '<option value="Paliyamparambu Vaakaparakal Road">Paliyamparambu Vaakaparakal Road</option>';
+            road_name_options_str  += '<option value="Pallath Colony Road">Pallath Colony Road</option>';
+            road_name_options_str  += '<option value="Pallikunnu Road">Pallikunnu Road</option>';
+            road_name_options_str  += '<option value="Pallipadi Road">Pallipadi Road</option>';
+            road_name_options_str  += '<option value="Pallipadi patamkulamb Colony Road">Pallipadi patamkulamb Colony Road</option>';
+            road_name_options_str  += '<option value="Panajikkal Kulam Road">Panajikkal Kulam Road</option>';
+            road_name_options_str  += '<option value="Panajikkal Temple Road">Panajikkal Temple Road</option>';
+            road_name_options_str  += '<option value="Panchayat Kinar Road">Panchayat Kinar Road</option>';
+            road_name_options_str  += '<option value="Panjaal connection Road">Panjaal connection Road</option>';
+            road_name_options_str  += '<option value="Pappunni Master Road">Pappunni Master Road</option>';
+            road_name_options_str  += '<option value="Parakka Thodu Road">Parakka Thodu Road</option>';
+            road_name_options_str  += '<option value="Parakunnathu Road">Parakunnathu Road</option>';
+            road_name_options_str  += '<option value="Parakunnathu Sub Road 1">Parakunnathu Sub Road 1</option>';
+            road_name_options_str  += '<option value="Parakunnathu Sub Road 2">Parakunnathu Sub Road 2</option>';
+            road_name_options_str  += '<option value="Parakunnathu Vasudhevan Road">Parakunnathu Vasudhevan Road</option>';
+            road_name_options_str  += '<option value="Parakunnu Colony Road">Parakunnu Colony Road</option>';
+            road_name_options_str  += '<option value="Parale Road">Parale Road</option>';
+            road_name_options_str  += '<option value="Parayil Street Road">Parayil Street Road</option>';
+            road_name_options_str  += '<option value="Paraykal Road">Paraykal Road</option>';
+            road_name_options_str  += '<option value="Parithikkad Megha Link Road">Parithikkad Megha Link Road</option>';
+            road_name_options_str  += '<option value="Parithpadi Road">Parithpadi Road</option>';
+            road_name_options_str  += '<option value="Parole Road">Parole Road</option>';
+            road_name_options_str  += '<option value="Patamkulamb Colony Padi Road">Patamkulamb Colony Padi Road</option>';
+            road_name_options_str  += '<option value="Patamkulamb Colony Padi link Road1">Patamkulamb Colony Padi link Road1</option>';
+            road_name_options_str  += '<option value="Patamkulamb Colony Padi link Road2">Patamkulamb Colony Padi link Road2</option>';
+            road_name_options_str  += '<option value="Patamkulamb Colony Road">Patamkulamb Colony Road</option>';
+            road_name_options_str  += '<option value="Patamkulamb Colony link Road1">Patamkulamb Colony link Road1</option>';
+            road_name_options_str  += '<option value="Pathmanaban Padi Road">Pathmanaban Padi Road</option>';
+            road_name_options_str  += '<option value="Pathumma Road">Pathumma Road</option>';
+            road_name_options_str  += '<option value="Pattanmarkund  Road">Pattanmarkund  Road</option>';
+            road_name_options_str  += '<option value="Pattanmarkund High School Road">Pattanmarkund High School Road</option>';
+            road_name_options_str  += '<option value="Pattanmarkund Sub Road">Pattanmarkund Sub Road</option>';
+            road_name_options_str  += '<option value="Pattanmarkund Sub Road 3">Pattanmarkund Sub Road 3</option>';
+            road_name_options_str  += '<option value="Pattanmarkund Sub Road 4">Pattanmarkund Sub Road 4</option>';
+            road_name_options_str  += '<option value="Pattanmarkund Sub Road Bylane">Pattanmarkund Sub Road Bylane</option>';
+            road_name_options_str  += '<option value="Pattanmarkund SubRoad 2">Pattanmarkund SubRoad 2</option>';
+            road_name_options_str  += '<option value="Pazhaya PWD Road">Pazhaya PWD Road</option>';
+            road_name_options_str  += '<option value="Pisharadi Road">Pisharadi Road</option>';
+            road_name_options_str  += '<option value="Plavin Chuvadu Concrete Road">Plavin Chuvadu Concrete Road</option>';
+            road_name_options_str  += '<option value="Playidaparambil Road 2">Playidaparambil Road 2</option>';
+            road_name_options_str  += '<option value="Plus minus Road">Plus minus Road</option>';
+            road_name_options_str  += '<option value="Ponothpadi Road">Ponothpadi Road</option>';
+            road_name_options_str  += '<option value="Pookotupadi Road">Pookotupadi Road</option>';
+            road_name_options_str  += '<option value="Poothanni Railway  Line Road">Poothanni Railway  Line Road</option>';
+            road_name_options_str  += '<option value="Poovaparambil Road 1">Poovaparambil Road 1</option>';
+            road_name_options_str  += '<option value="Poovathinkal Road">Poovathinkal Road</option>';
+            road_name_options_str  += '<option value="Potayilpadi Ring Road">Potayilpadi Ring Road</option>';
+            road_name_options_str  += '<option value="Potayilpadi Road">Potayilpadi Road</option>';
+            road_name_options_str  += '<option value="Pottakad Road">Pottakad Road</option>';
+            road_name_options_str  += '<option value="Pradhana Mandhri Grameena Road">Pradhana Mandhri Grameena Road</option>';
+            road_name_options_str  += '<option value="Prakasan Padi Road">Prakasan Padi Road</option>';
+            road_name_options_str  += '<option value="Prasthan Road">Prasthan Road</option>';
+            road_name_options_str  += '<option value="Private Road">Private Road</option>';
+            road_name_options_str  += '<option value="Pulliyattuvalappil Jayachandran Road">Pulliyattuvalappil Jayachandran Road</option>';
+            road_name_options_str  += '<option value="Pulluvan Padi Road">Pulluvan Padi Road</option>';
+            road_name_options_str  += '<option value="Punjakuzhi Road">Punjakuzhi Road</option>';
+            road_name_options_str  += '<option value="Punnayil Narayana Padi Road">Punnayil Narayana Padi Road</option>';
+            road_name_options_str  += '<option value="Punnayil Sudhakharan Padi Road">Punnayil Sudhakharan Padi Road</option>';
+            road_name_options_str  += '<option value="Puthan Purakkal Road">Puthan Purakkal Road</option>';
+            road_name_options_str  += '<option value="Puthan kulam Road">Puthan kulam Road</option>';
+            road_name_options_str  += '<option value="Puthanpeedika Road">Puthanpeedika Road</option>';
+            road_name_options_str  += '<option value="Puthanpeedika Sub Raod">Puthanpeedika Sub Raod</option>';
+            road_name_options_str  += '<option value="Puthanpeedika SubRoad 2">Puthanpeedika SubRoad 2</option>';
+            road_name_options_str  += '<option value="Puthanpura Road">Puthanpura Road</option>';
+            road_name_options_str  += '<option value="Puthanpurakkal Road">Puthanpurakkal Road</option>';
+            road_name_options_str  += '<option value="Puvalippadi Road">Puvalippadi Road</option>';
+            road_name_options_str  += '<option value="Quarry Road">Quarry Road</option>';
+            road_name_options_str  += '<option value="Radhammapadi Road">Radhammapadi Road</option>';
+            road_name_options_str  += '<option value="Railwayilekulla Nadavazhi">Railwayilekulla Nadavazhi</option>';
+            road_name_options_str  += '<option value="Rajanpadi Road">Rajanpadi Road</option>';
+            road_name_options_str  += '<option value="Ramakrishna Road">Ramakrishna Road</option>';
+            road_name_options_str  += '<option value="Ravi Varma Road">Ravi Varma Road</option>';
+            road_name_options_str  += '<option value="Rice Mill  Anjumoorthy Link Road">Rice Mill  Anjumoorthy Link Road</option>';
+            road_name_options_str  += '<option value="Rice Mill  Concrete Road">Rice Mill  Concrete Road</option>';
+            road_name_options_str  += '<option value="Rice Mill  Concrete Road 2">Rice Mill  Concrete Road 2</option>';
+            road_name_options_str  += '<option value="S.N Nagar Link Road">S.N Nagar Link Road</option>';
+            road_name_options_str  += '<option value="S.N Nagar Main Road">S.N Nagar Main Road</option>';
+            road_name_options_str  += '<option value="S.N Nagar Road">S.N Nagar Road</option>';
+            road_name_options_str  += '<option value="S.N.D.P Road">S.N.D.P Road</option>';
+            road_name_options_str  += '<option value="S.T Antony&apos;s Road">S.T Antony&apos;s Road</option>';
+            road_name_options_str  += '<option value="S.V Convention Road">S.V Convention Road</option>';
+            road_name_options_str  += '<option value="S.V Convention Sub Road 1">S.V Convention Sub Road 1</option>';
+            road_name_options_str  += '<option value="S.V Convention Sub Road 2">S.V Convention Sub Road 2</option>';
+            road_name_options_str  += '<option value="Saraswasti Thadathil Road">Saraswasti Thadathil Road</option>';
+            road_name_options_str  += '<option value="Sathvan Padi Road">Sathvan Padi Road</option>';
+            road_name_options_str  += '<option value="Sauhrudha Village Road">Sauhrudha Village Road</option>';
+            road_name_options_str  += '<option value="Sc Colony Road">Sc Colony Road</option>';
+            road_name_options_str  += '<option value="Semitheri Road">Semitheri Road</option>';
+            road_name_options_str  += '<option value="Sharadha Road">Sharadha Road</option>';
+            road_name_options_str  += '<option value="Sharathu Padi  Road">Sharathu Padi  Road</option>';
+            road_name_options_str  += '<option value="Sherin Wood Palace Road">Sherin Wood Palace Road</option>';
+            road_name_options_str  += '<option value="Shivaraman Padi Road">Shivaraman Padi Road</option>';
+            road_name_options_str  += '<option value="Sree Narayana Guru Road">Sree Narayana Guru Road</option>';
+            road_name_options_str  += '<option value="Streem Road">Streem Road</option>';
+            road_name_options_str  += '<option value="Swami Padi Block Road">Swami Padi Block Road</option>';
+            road_name_options_str  += '<option value="Swami Padi Concrete Road 1">Swami Padi Concrete Road 1</option>';
+            road_name_options_str  += '<option value="Swami Padi Concrete Road 2">Swami Padi Concrete Road 2</option>';
+            road_name_options_str  += '<option value="Teacher Road">Teacher Road</option>';
+            road_name_options_str  += '<option value="Thaivalappil Road">Thaivalappil Road</option>';
+            road_name_options_str  += '<option value="Thaladi Kunnath Road">Thaladi Kunnath Road</option>';
+            road_name_options_str  += '<option value="Thalapoli Aal Aachathupadi Road">Thalapoli Aal Aachathupadi Road</option>';
+            road_name_options_str  += '<option value="Thanikal Edavazhi">Thanikal Edavazhi</option>';
+            road_name_options_str  += '<option value="Thanikkal Ayappan Padi Road">Thanikkal Ayappan Padi Road</option>';
+            road_name_options_str  += '<option value="Thaniyan Forest Road">Thaniyan Forest Road</option>';
+            road_name_options_str  += '<option value="Thaniyankadu Road">Thaniyankadu Road</option>';
+            road_name_options_str  += '<option value="Thaniyikkal Road">Thaniyikkal Road</option>';
+            road_name_options_str  += '<option value="Thannikal Kolenchery Road">Thannikal Kolenchery Road</option>';
+            road_name_options_str  += '<option value="Thekinkadu Road">Thekinkadu Road</option>';
+            road_name_options_str  += '<option value="Thekke Ayappan Colony Road">Thekke Ayappan Colony Road</option>';
+            road_name_options_str  += '<option value="Thekkeparambil Balan Road">Thekkeparambil Balan Road</option>';
+            road_name_options_str  += '<option value="Theruvathu Concrete Road">Theruvathu Concrete Road</option>';
+            road_name_options_str  += '<option value="Thiyannur Padi Road">Thiyannur Padi Road</option>';
+            road_name_options_str  += '<option value="Thottiyil Road">Thottiyil Road</option>';
+            road_name_options_str  += '<option value="Transformer Nayadi Colony Road">Transformer Nayadi Colony Road</option>';
+            road_name_options_str  += '<option value="Transformer Nayadi Colony Sub Road">Transformer Nayadi Colony Sub Road</option>';
+            road_name_options_str  += '<option value="Ummukulsu Road">Ummukulsu Road</option>';
+            road_name_options_str  += '<option value="Vaadakkal Colony Road">Vaadakkal Colony Road</option>';
+            road_name_options_str  += '<option value="Vaadakkal Road">Vaadakkal Road</option>';
+            road_name_options_str  += '<option value="Vaadavarambu Farm Road">Vaadavarambu Farm Road</option>';
+            road_name_options_str  += '<option value="Vaadavarambu Farm Sub Road">Vaadavarambu Farm Sub Road</option>';
+            road_name_options_str  += '<option value="Vaadavarambu Paaliyam Parambu Road">Vaadavarambu Paaliyam Parambu Road</option>';
+            road_name_options_str  += '<option value="Vaadavarambu Thodu Road">Vaadavarambu Thodu Road</option>';
+            road_name_options_str  += '<option value="Vaakapaara Sub Road">Vaakapaara Sub Road</option>';
+            road_name_options_str  += '<option value="Vadakepattu  Sub Road">Vadakepattu  Sub Road</option>';
+            road_name_options_str  += '<option value="Vadakepattu Road">Vadakepattu Road</option>';
+            road_name_options_str  += '<option value="Vaikam Abdul Khadar Road">Vaikam Abdul Khadar Road</option>';
+            road_name_options_str  += '<option value="Valavu Edappara Pazhaya Road">Valavu Edappara Pazhaya Road</option>';
+            road_name_options_str  += '<option value="Valavu Edappara Pudhiya Road">Valavu Edappara Pudhiya Road</option>';
+            road_name_options_str  += '<option value="Valavu Kollam Makk Road">Valavu Kollam Makk Road</option>';
+            road_name_options_str  += '<option value="Valavu Kulam Road">Valavu Kulam Road</option>';
+            road_name_options_str  += '<option value="Valavu Sub Road">Valavu Sub Road</option>';
+            road_name_options_str  += '<option value="Vallathol Road">Vallathol Road</option>';
+            road_name_options_str  += '<option value="Vandi Parambu Mandalamkunnu Road">Vandi Parambu Mandalamkunnu Road</option>';
+            road_name_options_str  += '<option value="Vaniyampurakkal Gopalakrishnan Road">Vaniyampurakkal Gopalakrishnan Road</option>';
+            road_name_options_str  += '<option value="Vara Mangalathu Road">Vara Mangalathu Road</option>';
+            road_name_options_str  += '<option value="Varavatoor Road">Varavatoor Road</option>';
+            road_name_options_str  += '<option value="Varavatoor Sub Road 1">Varavatoor Sub Road 1</option>';
+            road_name_options_str  += '<option value="Varavatoor Sub Road 2">Varavatoor Sub Road 2</option>';
+            road_name_options_str  += '<option value="Vattaparambil Road">Vattaparambil Road</option>';
+            road_name_options_str  += '<option value="Vattaparmbil Nabeeza Nadavazhi">Vattaparmbil Nabeeza Nadavazhi</option>';
+            road_name_options_str  += '<option value="Vazhakodu Mannuvattam Road">Vazhakodu Mannuvattam Road</option>';
+            road_name_options_str  += '<option value="Vazhakodu Mannuvattam Sub Road 1">Vazhakodu Mannuvattam Sub Road 1</option>';
+            road_name_options_str  += '<option value="Vazhakodu Mannuvattam Sub Road 2">Vazhakodu Mannuvattam Sub Road 2</option>';
+            road_name_options_str  += '<option value="Vazhakodu Mannuvattam Sub Road 3">Vazhakodu Mannuvattam Sub Road 3</option>';
+            road_name_options_str  += '<option value="Vazhakodu Mannuvattam Sub Road 4">Vazhakodu Mannuvattam Sub Road 4</option>';
+            road_name_options_str  += '<option value="Vazhakodu Vaakapaara  Road">Vazhakodu Vaakapaara  Road</option>';
+            road_name_options_str  += '<option value="Vinu Nagar Road">Vinu Nagar Road</option>';
+            road_name_options_str  += '<option value="Vishwambaran Road 1">Vishwambaran Road 1</option>';
+            road_name_options_str  += '<option value="Vishwambaran Road 2">Vishwambaran Road 2</option>';
+            road_name_options_str  += '<option value="Vivekanandha Road">Vivekanandha Road</option>';
+            road_name_options_str  += '<option value="Vyasa Swami Padi Puthan Purakkal Road">Vyasa Swami Padi Puthan Purakkal Road</option>';
+            road_name_options_str  += '<option value="Vyasa Swami Padi Puthen Purakkal Sub Road 2">Vyasa Swami Padi Puthen Purakkal Sub Road 2</option>';
+            road_name_options_str  += '<option value="Workshop Road">Workshop Road</option>';
+            road_name_options_str  += '<option value="Yashodha Padi Road">Yashodha Padi Road</option>';
+            sel_road_name.innerHTML = road_name_options_str;
+            div_road_name.appendChild(sel_road_name);
+            var lab_road_name = document.createElement('div');
+            lab_road_name.innerHTML = 'road_name';
+            lab_road_name.className = 'filterlabel';
+            div_road_name.appendChild(lab_road_name);
+            var reset_road_name = document.createElement('div');
+            reset_road_name.innerHTML = 'clear filter';
+            reset_road_name.className = 'filterlabel';
+            reset_road_name.onclick = function() {
+                var options = document.getElementById("sel_road_name").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_road_name.appendChild(reset_road_name);
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_road_ward = document.createElement('div');
+            div_road_ward.id = "div_road_ward";
+            div_road_ward.className= "filterselect";
+            document.getElementById("menu").appendChild(div_road_ward);
+            sel_road_ward = document.createElement('select');
+            sel_road_ward.multiple = true;
+            sel_road_ward.size = 4;
+            sel_road_ward.id = "sel_road_ward";
+            var road_ward_options_str = "";
+            sel_road_ward.onchange = function(){filterFunc()};
+            road_ward_options_str  += '<option value="1">1</option>';
+            road_ward_options_str  += '<option value="10">10</option>';
+            road_ward_options_str  += '<option value="11">11</option>';
+            road_ward_options_str  += '<option value="12">12</option>';
+            road_ward_options_str  += '<option value="13">13</option>';
+            road_ward_options_str  += '<option value="14">14</option>';
+            road_ward_options_str  += '<option value="2">2</option>';
+            road_ward_options_str  += '<option value="3">3</option>';
+            road_ward_options_str  += '<option value="4">4</option>';
+            road_ward_options_str  += '<option value="5">5</option>';
+            road_ward_options_str  += '<option value="6">6</option>';
+            road_ward_options_str  += '<option value="7">7</option>';
+            road_ward_options_str  += '<option value="8">8</option>';
+            road_ward_options_str  += '<option value="9">9</option>';
+            road_ward_options_str  += '<option value="Nil">Nil</option>';
+            sel_road_ward.innerHTML = road_ward_options_str;
+            div_road_ward.appendChild(sel_road_ward);
+            var lab_road_ward = document.createElement('div');
+            lab_road_ward.innerHTML = 'road_ward';
+            lab_road_ward.className = 'filterlabel';
+            div_road_ward.appendChild(lab_road_ward);
+            var reset_road_ward = document.createElement('div');
+            reset_road_ward.innerHTML = 'clear filter';
+            reset_road_ward.className = 'filterlabel';
+            reset_road_ward.onclick = function() {
+                var options = document.getElementById("sel_road_ward").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_road_ward.appendChild(reset_road_ward);
+			var drawnItems = new L.FeatureGroup();
+map.addLayer(drawnItems);
+
+// Add the Leaflet Draw control to the map
+var drawControl = new L.Control.Draw({
+    position: 'bottomleft',
+    edit: {
+        featureGroup: drawnItems // Allows bulk editing
+    },
+    draw: {
+        polyline: true,
+        polygon: true,
+        marker: true
+    }
+});
+map.addControl(drawControl); // ✅ Add control to map
+
+// Event listener for when a shape is created
+map.on(L.Draw.Event.CREATED, function (event) {
+    var layer = event.layer;
+    drawnItems.addLayer(layer);
+
+    var name = prompt('Enter a name for this shape:');
+    var id = prompt('Enter an ID for this shape:');
+    var category = prompt('Enter a category for this shape:');
+    var typeOfWork = prompt('Enter the type of work for this shape:');
+    var amount = prompt('Enter the amount for this shape:');
+    var year = prompt('Enter the year for this shape:');
+
+    // Calculate area for polygons
+    var area = "N/A";
+    if (layer instanceof L.Polygon || layer instanceof L.Polyline) {
+        var geojson = layer.toGeoJSON();
+        area = turf.area(geojson); // Area in square meters
+        area = (area / 10000).toFixed(2) + " ha"; // Convert to hectares
+    }
+
+    // Attach properties
+    layer.feature = layer.feature || {};
+    layer.feature.type = "Feature";
+    layer.feature.properties = {
+        name: name,
+        id: id,
+        category: category,
+        type_of_work: typeOfWork,
+        amount: amount,
+        year: year,
+        area: area
+    };
+
+    // Bind popup with area displayed
+    layer.bindPopup(generatePopupContent(layer));
+
+    saveToLocalStorage();
+});
+
+// Function to generate popup content
+function generatePopupContent(layer) {
+    var props = layer.feature.properties || {};
+    return `
+        <strong>Name:</strong> ${props.name || ''}<br>
+        <strong>ID:</strong> ${props.id || ''}<br>
+        <strong>Category:</strong> ${props.category || ''}<br>
+        <strong>Type of Work:</strong> ${props.type_of_work || ''}<br>
+        <strong>Amount:</strong> ${props.amount || ''}<br>
+        <strong>Year:</strong> ${props.year || ''}<br>
+        <strong>Area:</strong> ${props.area || 'N/A'}<br>
+        <button onclick="editLayer('${layer._leaflet_id}')">Edit</button>
+        <button onclick="deleteLayer('${layer._leaflet_id}')">Delete</button>
+    `;
+}
+
+// Function to edit a layer
+function editLayer(layerId) {
+    var layer = drawnItems.getLayer(layerId);
+    if (layer) {
+        layer.editing.enable();
+        alert('Editing enabled. Drag to modify and click to save.');
+
+        map.once('click', function () {
+            layer.editing.disable();
+            
+            // Recalculate area if it's a polygon
+            if (layer instanceof L.Polygon || layer instanceof L.Polyline) {
+                var geojson = layer.toGeoJSON();
+                var newArea = turf.area(geojson);
+                newArea = (newArea / 10000).toFixed(2) + " ha"; // Convert to hectares
+                layer.feature.properties.area = newArea;
+            }
+
+            layer.bindPopup(generatePopupContent(layer)); // ✅ Update popup after editing
+            saveToLocalStorage();
+            alert('Editing saved.');
+        });
+    }
+}
+
+// Function to delete a layer
+function deleteLayer(layerId) {
+    var layer = drawnItems.getLayer(layerId);
+    if (layer) {
+        if (confirm('Are you sure you want to delete this layer?')) {
+            drawnItems.removeLayer(layer);
+            saveToLocalStorage();
+            alert('Layer deleted.');
+        }
+    }
+}
+
+// Function to save shapes to localStorage
+function saveToLocalStorage() {
+    var savedData = drawnItems.toGeoJSON();
+    localStorage.setItem('drawnShapes', JSON.stringify(savedData));
+}
+
+// Function to load shapes from localStorage
+function loadFromLocalStorage() {
+    var savedData = JSON.parse(localStorage.getItem('drawnShapes'));
+    if (savedData) {
+        L.geoJSON(savedData, {
+            onEachFeature: function (feature, layer) {
+                drawnItems.addLayer(layer);
+
+                // Recalculate area for polygons
+                if (layer instanceof L.Polygon || layer instanceof L.Polyline) {
+                    var geojson = layer.toGeoJSON();
+                    var area = turf.area(geojson);
+                    area = (area / 10000).toFixed(2) + " ha"; // Convert to hectares
+                    layer.feature.properties.area = area;
+                }
+
+                // ✅ Restore popups after reloading from localStorage
+                layer.bindPopup(generatePopupContent(layer));
+            }
+        }).addTo(map);
+    }
+}
+
+// Load saved shapes when the page loads
+loadFromLocalStorage();
+
+// Export Functionality
+function exportData() {
+    var savedData = drawnItems.toGeoJSON();
+    var blob = new Blob([JSON.stringify(savedData)], { type: 'application/json' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'map_data.geojson';
+    link.click();
+}
+
+// Import Functionality
+function importData(event) {
+    var file = event.target.files[0];
+    var reader = new FileReader();
+    reader.onload = function (e) {
+        var geojsonData = JSON.parse(e.target.result);
+        L.geoJSON(geojsonData, {
+            onEachFeature: function (feature, layer) {
+                drawnItems.addLayer(layer);
+
+                // Add popup with edit and delete buttons
+                layer.bindPopup(generatePopupContent(layer));
+            }
+        }).addTo(map);
+    };
+    reader.readAsText(file);
+}
+
+// Export Button
+var exportButton = L.control({ position: 'topright' });
+exportButton.onAdd = function () {
+    var div = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
+    div.innerHTML = '<a href="#" title="Export Data" style="padding: 4px; background: white; border: 1px solid #ccc; color: white; text-align: center; display: block;">📤 Export</a>';
+    div.style.cursor = 'pointer';
+    div.style.background = '#007bff';
+    div.style.color = 'white';
+    div.style.textAlign = 'center';
+    div.onclick = exportData;
+    return div;
+};
+exportButton.addTo(map);
+
+// Import Button
+var importButton = L.control({ position: 'topright' });
+importButton.onAdd = function () {
+    var div = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
+    div.innerHTML = '<a href="#" title="Import Data" style="padding: 4px; background: white; border: 1px solid #ccc; color: white; text-align: center; display: block;">📥 Import</a>';
+    div.style.cursor = 'pointer';
+    div.style.background = '#28a745';
+    div.style.color = 'white';
+    div.style.textAlign = 'center';
+    div.style.marginTop = '14px';
+
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.geojson';
+    input.style.opacity = '0';
+    input.style.width = '0';
+    input.style.height = '0';
+    input.style.position = 'absolute';
+    input.onchange = importData;
+
+    div.onclick = (e) => {
+        e.stopPropagation();
+        input.click();
+    };
+
+    div.appendChild(input);
+    return div;
+};
+importButton.addTo(map);
+        
+        </script>
+    </body>
+</html>
